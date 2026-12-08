@@ -57,12 +57,16 @@ class SPAStaticFiles(StaticFiles):
         return self._apply_cache_header(response, path)
 
 
-missing = [str(path) for path in [*FRONTENDS.values(), PORTAL_DIST, DOWNLOADS] if not path.exists()]
+missing = [str(path) for path in [*FRONTENDS.values(), PORTAL_DIST] if not path.exists()]
 if missing:
     raise RuntimeError("前端尚未构建，请先运行 BuildAIPlatform.bat。缺少：" + ", ".join(missing))
 
-# 便携包下载：普通静态目录，不做 SPA 回退，避免错误的文件名返回 index.html
-app.mount("/downloads", StaticFiles(directory=str(DOWNLOADS)), name="downloads")
+# 便携包下载：普通静态目录，不做 SPA 回退，避免错误的文件名返回 index.html。
+# 少了 zip 不能让整站起不来（下载页会显示"制作中"），所以这里只挂载、不强制。
+if DOWNLOADS.exists():
+    app.mount("/downloads", StaticFiles(directory=str(DOWNLOADS)), name="downloads")
+else:
+    print("[warn] 未找到便携包目录 junior-ai-lab/downloads，下载入口将不可用")
 
 for route, directory in FRONTENDS.items():
     app.mount(route, SPAStaticFiles(directory=str(directory), html=True), name=route.strip("/"))
