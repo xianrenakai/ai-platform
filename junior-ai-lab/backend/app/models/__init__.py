@@ -62,6 +62,30 @@ class CourseEvaluation(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
+class LessonResource(Base):
+    """按教材课次挂载的教学资源（模仿之江汇的检索口径）。"""
+
+    __tablename__ = "lesson_resources"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    textbook: Mapped[str] = mapped_column(String(32), default="浙教版2023", index=True)
+    grade: Mapped[str] = mapped_column(String(16), index=True)
+    volume: Mapped[str] = mapped_column(String(16), index=True)
+    unit_no: Mapped[int] = mapped_column(Integer, default=0)
+    lesson_no: Mapped[int] = mapped_column(Integer, index=True)
+    lesson_name: Mapped[str] = mapped_column(String(64), default="")
+    resource_type: Mapped[str] = mapped_column(String(24), index=True)
+    title: Mapped[str] = mapped_column(String(128))
+    url: Mapped[str] = mapped_column(String(512), default="")
+    description: Mapped[str] = mapped_column(Text, default="")
+    status: Mapped[str] = mapped_column(String(16), default="published")
+    created_by: Mapped[Optional[str]] = mapped_column(String(64), nullable=True)
+    created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+
 class AppSetting(Base):
     """平台级键值配置（关卡开放、展厅模式等）。"""
 
