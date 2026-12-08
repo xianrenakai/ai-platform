@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>数据解密 · 闯关任务单</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; padding: 26px 34px; font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif; color: #17203b; background: #fff; font-size: 13.5px; line-height: 1.65; }
+  .head { display: flex; align-items: flex-start; gap: 16px; border-bottom: 3px solid #1d4ed8; padding-bottom: 12px; }
+  .head .t1 { font-size: 21px; font-weight: 800; letter-spacing: -.4px; }
+  .head .t2 { font-size: 12.5px; color: #5b6b8c; margin-top: 2px; }
+  .head .sum { margin-left: auto; text-align: right; }
+  .head .sum b { font-size: 26px; color: #1d4ed8; }
+  .meta { display: flex; gap: 26px; flex-wrap: wrap; margin: 14px 0 6px; font-size: 13.5px; }
+  .meta span b { color: #0b3a66; }
+  table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 13px; }
+  th, td { border: 1px solid #d7e0ef; padding: 6px 9px; text-align: left; }
+  th { background: #f3f7ff; font-weight: 700; color: #24406b; }
+  td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  h3 { font-size: 14.5px; margin: 18px 0 6px; color: #0b3a66; border-left: 4px solid #1d4ed8; padding-left: 8px; }
+  .q { margin: 6px 0; }
+  .q .k { font-weight: 700; color: #24406b; }
+  .a { border: 1px dashed #cfd9ea; border-radius: 8px; padding: 7px 10px; margin-top: 4px; white-space: pre-wrap; word-break: break-word; background: #fbfdff; min-height: 34px; }
+  .a.empty { color: #98a2b8; }
+  .sc { color: #b42318; font-weight: 700; }
+  .sign { display: flex; gap: 46px; margin-top: 26px; font-size: 13px; color: #46536b; }
+  .sign div { flex: 1; border-top: 1px solid #cfd9ea; padding-top: 6px; }
+  .printBar { margin: 18px 0 6px; display: flex; gap: 12px; align-items: center; }
+  .printBar button { height: 44px; padding: 0 22px; border-radius: 10px; font-size: 15px; font-weight: 700; color: #fff; background: linear-gradient(135deg, #12b981, #0f9b6c); border: 0; cursor: pointer; }
+  .printBar span { font-size: 12.5px; color: #5b6b8c; }
+  @media print {
+    body { padding: 10mm 12mm; font-size: 12.5px; }
+    .printBar { display: none; }
+    .a { background: #fff; }
+    @page { size: A4; margin: 10mm; }
+  }
+</style>
+</head>
+<body>
+  <div class="printBar">
+    <button id="printBtn">🖨 打印 / 另存为 PDF</button>
+    <span>在弹出的打印窗口里，把“目标打印机”选成「另存为 PDF」，就能保存成 PDF 文件交给老师。</span>
+  </div>
+
+  <div class="head">
+    <div>
+      <div class="t1">数据解密 · 闯关任务单</div>
+      <div class="t2">信息科技 · 四关闯关成果单（含每关成绩与作答）</div>
+    </div>
+    <div class="sum" id="headSum">总分 <b>—</b> / 100<small> 分</small></div>
+  </div>
+
+  <div class="meta">
+    <span>姓名：<b id="mName">—</b></span>
+    <span>学号：<b id="mSeat">—</b></span>
+    <span>班级：<b id="mClass">—</b></span>
+    <span>导出时间：<b id="mTime">—</b></span>
+  </div>
+
+  <table>
+    <thead><tr><th style="width:22%">关卡</th><th style="width:14%">得分</th><th style="width:14%">满分</th><th style="width:20%">用时</th><th>完成情况</th></tr></thead>
+    <tbody id="tb">
+      <tr><td colspan="5">加载中…</td></tr>
+    </tbody>
+  </table>
+
+  <div id="answers"></div>
+
+  <div class="sign">
+    <div>学生签名：</div>
+    <div>教师签名：</div>
+    <div>日期：　　年　　月　　日</div>
+  </div>
+
+<script>
+(function () {
+  'use strict';
+  var LS_KEY = 'jiami_offline';
+  var sid = new URLSearchParams(location.search).get('sid') || '';
+  var AUTO_PRINT = new URLSearchParams(location.search).get('print') === '1';
+  var LEVELS = [
+    { id: 1, name: '课前回顾', max: 20 },
+    { id: 2, name: '替换解密', max: 24 },
+    { id: 3, name: '换位解密', max: 18 },
+    { id: 4, name: '商用密码', max: 38 }
+  ];
+
+  function esc(s) {
+    return String(s === undefined || s === null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function fmt(n) { var v = Number(n) || 0; return Math.round(v * 10) / 10; }
+  function dur(ms) {
+    var s = Math.round((Number(ms) || 0) / 1000);
+    if (!s) return '—';
+    return String(Math.floor(s / 60)).padStart(2, '0') + ':' + String(s % 60).padStart(2, '0');
+  }
+  function answerBox(text) {
+    var t = String(text == null ? '' : text).trim();
+    return '<div class="a' + (t ? '' : ' empty') + '">' + (t ? esc(t) : '（未作答）') + '</div>';
+  }
+
+  function readMe() {
+    var list;
+    try { list = JSON.parse(localStorage.getItem(LS_KEY)); } catch (e) { return null; }
+    if (!list) return null;
+    // 外壳只存当前一条记录
+    var me = list;
+    if (sid && me.sid !== sid) return null;
+    return me;
+  }
+
+  var me = readMe();
+  if (!me) {
+    document.getElementById('tb').innerHTML = '<tr><td colspan="5">本机没有找到已保存的成绩记录，请先从任务单登录并完成关卡。</td></tr>';
+  } else {
+    document.getElementById('mName').textContent = me.name || '—';
+    document.getElementById('mSeat').textContent = me.seat || '—';
+    document.getElementById('mClass').textContent = me.className || '—';
+    document.getElementById('mTime').textContent = new Date().toLocaleString('zh-CN');
+    document.getElementById('headSum').innerHTML = '总分 <b>' + fmt(me.total) + '</b> / 100<small> 分</small>';
+
+    var rows = '';
+    LEVELS.forEach(function (L) {
+      var rec = me.levels && me.levels[L.id];
+      var score = rec ? fmt(rec.best) : 0;
+      rows += '<tr><td>第 ' + L.id + ' 关 · ' + L.name + '</td>' +
+        '<td class="num">' + score + '</td>' +
+        '<td class="num">' + L.max + '</td>' +
+        '<td>' + (rec ? dur(rec.bestTime) : '—') + '</td>' +
+        '<td>' + (rec ? '已完成（作答 ' + (rec.attempts || 1) + ' 次）' : '未完成') + '</td></tr>';
+    });
+    document.getElementById('tb').innerHTML = rows;
+
+    var html = '';
+    // 第 1 关
+    html += '<h3>第 1 关 · 课前回顾</h3>';
+    var r1 = me.levels && me.levels[1];
+    if (r1) {
+      html += '<div class="q">本关得分 <span class="sc">' + fmt(r1.best) + ' / 20</span>，用时 ' + dur(r1.bestTime) + '，作答 ' + (r1.attempts || 1) + ' 次。</div>';
+    } else { html += '<div class="a empty">本关未提交</div>'; }
+
+    // 第 2、3 关：逐题答案 + 得分
+    [2, 3].forEach(function (lv) {
+      var rec = me.levels && me.levels[lv];
+      html += '<h3>第 ' + lv + ' 关 · ' + (lv === 2 ? '替换解密' : '换位解密') + '</h3>';
+      if (!rec) { html += '<div class="a empty">本关未提交</div>'; return; }
+      var ans = (rec.extra && rec.extra.answers) || rec.answers || {};
+      var per = (rec.extra && rec.extra.perQuestion) || {};
+      var keys = Object.keys(ans).sort(function (x, y) { return Number(x) - Number(y); });
+      if (!keys.length) { html += '<div class="a empty">本关未记录逐题作答</div>'; }
+      keys.forEach(function (i) {
+        var t = ans[i] !== undefined ? ans[i] : ans[String(i)];
+        var sc = per[i] !== undefined ? per[i] : per[String(i)];
+        html += '<div class="q"><span class="k">第 ' + i + ' 题</span> 我的答案：' + answerBox(t) +
+          '<div style="font-size:12.5px;color:#5b6b8c">得分：' + (Number(sc) || 0) + '</div></div>';
+      });
+      html += '<div style="font-size:12.5px;color:#5b6b8c">本关得分 ' + fmt(rec.best) + ' / ' + (lv === 2 ? 24 : 18) + '，用时 ' + dur(rec.bestTime) + '，作答 ' + (rec.attempts || 1) + ' 次</div>';
+    });
+
+    // 第 4 关
+    html += '<h3>第 4 关 · 商用密码</h3>';
+    var r4 = me.levels && me.levels[4];
+    if (r4) {
+      var a4 = (r4.extra && r4.extra.answers) || r4.answers || {};
+      var labels = { choice: '选择题', sort1: '排序①', sort2: '排序②', sort3: '排序③', sort4: '排序④' };
+      Object.keys(a4).forEach(function (k) {
+        var label = labels[k] || k;
+        html += '<div class="q"><span class="k">' + esc(label) + '</span> 我的答案：' + answerBox(a4[k]) + '</div>';
+      });
+      html += '<div style="font-size:12.5px;color:#5b6b8c">本关得分 ' + fmt(r4.best) + ' / 38，用时 ' + dur(r4.bestTime) + '，作答 ' + (r4.attempts || 1) + ' 次</div>';
+    } else { html += '<div class="a empty">本关未提交</div>'; }
+
+    document.getElementById('answers').innerHTML = html;
+  }
+
+  if (AUTO_PRINT) { window.focus(); setTimeout(function () { window.print(); }, 600); }
+  document.getElementById('printBtn').addEventListener('click', function () { window.print(); });
+})();
+</script>
+</body>
+</html>

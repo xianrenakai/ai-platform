@@ -1,0 +1,841 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>数据解密闯关 · 课堂任务单</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --blue: #2563eb; --blue-d: #1d4ed8; --ink: #17203b; --ink-2: #5b6785;
+    --line: #e2e8f5; --bg: #f4f7fe; --card: #ffffff;
+    --ok: #16a34a; --warn: #f59e0b; --lock: #94a3b8;
+  }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", "Segoe UI", system-ui, sans-serif;
+    background: var(--bg); color: var(--ink); -webkit-font-smoothing: antialiased;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; }
+  input { font-family: inherit; }
+
+  /* ---------- 登录 ---------- */
+  #loginView { min-height: 100vh; display: flex; align-items: center; justify-content: center; padding: 24px; }
+  .loginCard {
+    width: 100%; max-width: 520px; background: #fff; border-radius: 24px; padding: 38px 40px 32px;
+    box-shadow: 0 24px 60px rgba(23, 32, 59, .12); border: 1px solid #e6ecf8;
+  }
+  .loginCard .brand { font-size: 13px; letter-spacing: .18em; color: var(--blue); font-weight: 700; }
+  .loginCard h1 { font-size: 30px; margin: 10px 0 6px; letter-spacing: -.5px; }
+  .loginCard p.sub { color: var(--ink-2); font-size: 14.5px; line-height: 1.7; margin-bottom: 22px; }
+  .field { margin-bottom: 14px; }
+  .field label { display: block; font-size: 13px; color: var(--ink-2); margin-bottom: 6px; font-weight: 600; }
+  .field input {
+    width: 100%; height: 46px; border: 1.5px solid var(--line); border-radius: 12px; padding: 0 14px;
+    font-size: 15px; background: #fbfcff; outline: none; transition: .18s;
+  }
+  .field input:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px rgba(37, 99, 235, .1); }
+  .row2 { display: flex; gap: 12px; }
+  .row2 .field { flex: 1; }
+  .btnPrimary {
+    width: 100%; height: 50px; border-radius: 14px; background: var(--blue); color: #fff;
+    font-size: 16px; font-weight: 700; margin-top: 10px; transition: .18s;
+    box-shadow: 0 8px 20px rgba(37, 99, 235, .26);
+  }
+  /* ---------- 完成四关后的“导出 PDF 任务单” ---------- */
+  .reportBar { display: none; align-items: center; gap: 18px; margin: 16px 0 0; padding: 16px 20px; border-radius: 16px;
+    background: linear-gradient(96deg, #ecfdf5, #eef6ff); border: 1px solid #b7e4cd; box-shadow: 0 10px 26px rgba(16, 185, 129, .10); }
+  .reportBar.show { display: flex; margin-bottom: 16px; }
+  .reportBar .rbTxt { flex: 1; min-width: 0; }
+  .reportBar .rbTxt b { display: block; font-size: 17px; color: #065f46; letter-spacing: -.2px; }
+  .reportBar .rbTxt span { font-size: 12.5px; color: #47705f; }
+  .pdfBtn { flex: 0 0 auto; height: 52px; padding: 0 26px; border-radius: 14px; font-size: 16px; font-weight: 800; color: #fff;
+    background: linear-gradient(135deg, #12b981, #0f9b6c); box-shadow: 0 12px 24px rgba(16, 185, 129, .32); transition: .18s; }
+  .pdfBtn:hover { transform: translateY(-2px); box-shadow: 0 16px 30px rgba(16, 185, 129, .38); }
+  .pdfBtn:active { transform: translateY(0); }
+  .btnPrimary:hover { background: var(--blue-d); transform: translateY(-1px); }
+  .btnPrimary:disabled { opacity: .55; cursor: not-allowed; transform: none; }
+  .loginTip { margin-top: 14px; font-size: 12.5px; color: #8b97b2; line-height: 1.7; text-align: center; }
+  .loginErr { color: #dc2626; font-size: 13.5px; margin-top: 10px; min-height: 18px; text-align: center; }
+
+  /* ---------- 顶栏 ---------- */
+  #appView { display: none; flex-direction: column; height: 100vh; }
+  .topbar {
+    height: 62px; flex: 0 0 62px; background: #fff; border-bottom: 1px solid var(--line);
+    display: flex; align-items: center; gap: 16px; padding: 0 20px; position: relative; z-index: 20;
+  }
+  .backBtn {
+    height: 36px; padding: 0 14px; border-radius: 10px; background: #eef3ff; color: var(--blue);
+    font-size: 13.5px; font-weight: 700; display: none; align-items: center; gap: 6px;
+  }
+  .backBtn:hover { background: #e2ebff; }
+  .brandMini { font-size: 16px; font-weight: 800; letter-spacing: -.3px; display: flex; align-items: center; gap: 8px; white-space: nowrap; flex: 0 0 auto; }
+  /* 顶栏拥挤时不要被压成竖排 */
+  .topbar > * { flex: 0 0 auto; }
+  .chips { flex: 0 0 auto; min-width: 0; }
+  .chip { flex: 0 0 auto; }
+  /* 屏幕较窄时四关标签会挤，直接收起（总分和排行榜仍在） */
+  @media (max-width: 1180px) { .chips { display: none; } }
+  /* 进入某一关时，四关小标签和提示条没有意义，收起给关卡腾地方 */
+  #appView.inLevel .chips, #appView.inLevel .relChip { display: none !important; }
+  .scoreBox { flex: 0 0 auto; }
+  .brandMini i { width: 26px; height: 26px; border-radius: 8px; background: linear-gradient(135deg, #3b82f6, #1e40af); display: inline-block; }
+  .chips { display: flex; gap: 8px; margin-left: auto; }
+  .relChip { font-size: 11.5px; font-weight: 700; color:#b45309; background:#fff7ed; border:1px solid #fde3c0; border-radius: 999px; padding: 5px 11px; white-space: nowrap; }
+  .chip {
+    height: 34px; padding: 0 12px; border-radius: 10px; background: #f2f5fc; border: 1px solid #e6ecf8;
+    display: flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-2); font-weight: 600; white-space: nowrap;
+  }
+  .chip .dot { width: 8px; height: 8px; border-radius: 50%; background: #cbd5e1; }
+  .chip.active { background: #eef3ff; border-color: #c7dbff; color: var(--blue); }
+  .chip.active .dot { background: var(--blue); }
+  .chip.done { background: #eafaf1; border-color: #c9eed9; color: #15803d; }
+  .chip.done .dot { background: var(--ok); }
+  .scoreBox { display: flex; align-items: baseline; gap: 4px; font-weight: 800; }
+  .userBtn {
+    height: 32px; padding: 0 10px; border-radius: 9px; background: #f2f5fc; color: #64748b;
+    font-size: 12.5px; font-weight: 700; white-space: nowrap;
+  }
+  .userBtn:hover { background: #e6ecf8; color: var(--ink); }
+  .scoreBox b { font-size: 24px; color: var(--blue); line-height: 1; }
+  .scoreBox span { font-size: 12.5px; color: var(--ink-2); font-weight: 600; }
+  .boardBtn {
+    height: 38px; padding: 0 16px; border-radius: 11px; background: linear-gradient(135deg, #f59e0b, #ea8c00);
+    color: #fff; font-size: 13.5px; font-weight: 700; display: flex; align-items: center; gap: 6px;
+    box-shadow: 0 6px 16px rgba(234, 140, 0, .25);
+  }
+  .boardBtn:hover { filter: brightness(1.05); }
+
+  /* ---------- 首页（任务单总览） ---------- */
+  #homePane { flex: 1; overflow-y: auto; padding: 26px 28px 40px; }
+  .wrap { max-width: 1080px; margin: 0 auto; }
+  .hello { display: flex; align-items: flex-end; gap: 14px; flex-wrap: wrap; margin-bottom: 6px; }
+  .hello h2 { font-size: 24px; letter-spacing: -.4px; }
+  .hello .meta { font-size: 13px; color: var(--ink-2); padding-bottom: 4px; }
+  .hello .rankPill {
+    margin-left: auto; background: #fff; border: 1px solid var(--line); border-radius: 12px;
+    padding: 9px 16px; font-size: 13px; color: var(--ink-2); box-shadow: 0 4px 12px rgba(23,32,59,.05);
+  }
+  .hello .rankPill b { color: var(--blue); font-size: 17px; }
+
+  .flowCard {
+    background: #fff; border: 1px solid var(--line); border-radius: 18px; padding: 20px 22px;
+    margin: 18px 0; box-shadow: 0 8px 24px rgba(23, 32, 59, .05);
+  }
+  .flowCard h3 { font-size: 15px; margin-bottom: 16px; display: flex; align-items: center; gap: 8px; }
+  .flowCard h3 em { font-style: normal; font-size: 12px; color: var(--ink-2); font-weight: 500; }
+  .flow { display: flex; align-items: stretch; gap: 6px; flex-wrap: wrap; }
+  .flowStep {
+    flex: 1 1 0; min-width: 150px; background: #f8faff; border: 1px solid #e9effb; border-radius: 12px;
+    padding: 12px 12px; text-align: left; position: relative;
+  }
+  .flowStep .n { font-size: 11.5px; font-weight: 700; color: var(--blue); letter-spacing: .06em; }
+  .flowStep .t { font-size: 14.5px; font-weight: 700; margin: 4px 0 2px; }
+  .flowStep .s { font-size: 12px; color: var(--ink-2); }
+  .flowArrow { align-self: center; color: #c3cee4; font-size: 17px; font-weight: 700; padding: 0 2px; }
+  .flowStep.gate { background: #fffbf2; border-color: #fbe6bf; }
+  .flowStep.gate .n { color: #b45309; }
+  .flowStep.final { background: #f7fdf9; border-color: #d3f0de; }
+  .flowStep.final .n { color: #15803d; }
+
+  /* 主页面：任务区旁边常驻排行榜 */
+  .homeBoard {
+    background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden;
+    box-shadow: 0 6px 18px rgba(23, 32, 59, .05);
+  }
+  .hbHead { display: flex; align-items: center; gap: 8px; padding: 13px 15px; background: linear-gradient(135deg, #1d4ed8, #3b82f6); color: #fff; }
+  .hbHead b { font-size: 14.5px; }
+  .hbHead .hbCnt { margin-left: auto; font-size: 11.5px; opacity: .9; }
+  .hbBody { padding: 6px 10px 10px; max-height: 460px; overflow-y: auto; }
+  .hbRow { display: flex; align-items: center; gap: 8px; padding: 8px 6px; border-bottom: 1px dashed #eef2fa; border-radius: 9px; }
+  .hbRow.me { background: #eff6ff; border: 1px solid #cfe0ff; }
+  .hbNo { width: 26px; text-align: center; font-weight: 800; color: #94a3b8; font-size: 13px; flex: 0 0 26px; }
+  .hbNo.g1 { color: #e0a200; } .hbNo.g2 { color: #7c8798; } .hbNo.g3 { color: #c67a3e; }
+  .hbName { flex: 1; min-width: 0; }
+  .hbName b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .hbName span { font-size: 10.5px; color: var(--ink-2); }
+  .hbScore { width: 46px; text-align: right; font-weight: 800; color: var(--blue); font-size: 15px; flex: 0 0 46px; }
+  .hbScore small { font-size: 9px; color: #94a3b8; display: block; font-weight: 600; }
+  .hbFoot { padding: 9px 14px; border-top: 1px solid var(--line); background: #f8fbff; font-size: 12px; color: var(--ink-2); display: flex; justify-content: space-between; font-weight: 600; }
+  .hbFoot b { color: var(--blue); }
+  .homeLayout { display: grid; grid-template-columns: minmax(0, 1fr) 300px; gap: 16px; align-items: start; }
+
+  .levelGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .levelCard {
+    background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 18px 16px;
+    display: flex; flex-direction: column; box-shadow: 0 6px 18px rgba(23, 32, 59, .05);
+    transition: .18s; position: relative; overflow: hidden;
+  }
+  .levelCard:hover { transform: translateY(-2px); box-shadow: 0 14px 30px rgba(23,32,59,.09); }
+  .levelCard .tag { font-size: 11px; font-weight: 700; letter-spacing: .08em; color: #94a3b8; }
+  .levelCard h4 { font-size: 18px; margin: 6px 0 4px; letter-spacing: -.3px; }
+  .levelCard p { font-size: 12.5px; color: var(--ink-2); line-height: 1.65; flex: 1; min-height: 40px; }
+  .levelCard .footRow { display: flex; align-items: center; justify-content: space-between; margin-top: 12px; }
+  .pts { font-size: 12px; color: var(--ink-2); }
+  .pts b { color: var(--blue); font-size: 15px; }
+  .pts .tries { font-style: normal; color: #94a3b8; margin-left: 8px; font-size: 11.5px; }
+  .stateBadge { font-size: 12px; font-weight: 700; padding: 4px 9px; border-radius: 8px; }
+  .stateBadge.new { background: #eef3ff; color: var(--blue); }
+  .stateBadge.done { background: #eafaf1; color: #15803d; }
+  .stateBadge.locked { background: #f1f4fa; color: #94a3b8; }
+  .enterBtn {
+    width: 100%; height: 40px; border-radius: 10px; background: var(--blue); color: #fff;
+    font-size: 14px; font-weight: 700; margin-top: 12px; transition: .15s;
+  }
+  .enterBtn:hover { background: var(--blue-d); }
+  .enterBtn.ghost { background: #eef3ff; color: var(--blue); }
+  .enterBtn.ghost:hover { background: #e2ebff; }
+  .enterBtn.locked { background: #f4f6fb; color: #98a2b8; }
+  .enterBtn.locked:hover { background: #eef1f8; }
+  .doneFlag { position: absolute; top: 14px; right: 14px; width: 22px; height: 22px; border-radius: 50%; background: var(--ok); color: #fff; display: flex; align-items: center; justify-content: center; font-size: 12px; }
+
+  .note {
+    margin-top: 18px; background: #f8faff; border: 1px dashed #dbe4f5; border-radius: 14px;
+    padding: 14px 16px; font-size: 12.5px; color: var(--ink-2); line-height: 1.85;
+  }
+  .note b { color: var(--ink); }
+
+  /* ---------- 关卡容器 ---------- */
+  #levelPane { flex: 1; display: none; background: #eef2f9; padding: 0; }
+  iframe { width: 100%; height: 100%; border: 0; display: block; background: #fff; }
+
+  /* ---------- 排行榜抽屉 ---------- */
+  .drawerMask {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .34); opacity: 0; pointer-events: none;
+    transition: .22s; z-index: 40;
+  }
+  .drawerMask.show { opacity: 1; pointer-events: auto; }
+  .drawer {
+    position: fixed; top: 0; right: 0; width: 420px; max-width: 92vw; height: 100%;
+    background: #fff; z-index: 41; box-shadow: -20px 0 50px rgba(15, 23, 42, .18);
+    transform: translateX(100%); transition: .24s cubic-bezier(.4,0,.2,1); display: flex; flex-direction: column;
+  }
+  .drawer.show { transform: none; }
+  .drawerHead { padding: 20px 22px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 10px; }
+  .drawerHead h3 { font-size: 18px; letter-spacing: -.3px; }
+  .drawerHead .cnt { font-size: 12.5px; color: var(--ink-2); margin-left: auto; }
+  .drawerClose { width: 32px; height: 32px; border-radius: 9px; background: #f2f5fc; color: #64748b; font-size: 16px; }
+  .drawerBody { flex: 1; overflow-y: auto; padding: 8px 14px 22px; }
+  .rankRow {
+    display: flex; align-items: center; gap: 10px; padding: 11px 8px; border-radius: 11px;
+    border-bottom: 1px dashed #eef2fa;
+  }
+  .rankRow.me { background: #eff6ff; border: 1px solid #cfe0ff; }
+  .rankNo { width: 30px; text-align: center; font-weight: 800; color: #94a3b8; font-size: 14px; }
+  .rankNo.g1 { color: #e0a200; } .rankNo.g2 { color: #7c8798; } .rankNo.g3 { color: #c67a3e; }
+  .rankName { flex: 1; min-width: 0; }
+  .rankName b { font-size: 14.5px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .rankName span { font-size: 11.5px; color: var(--ink-2); }
+  .rankSub { font-size: 11px; color: #94a3b8; text-align: right; line-height: 1.5; }
+  .rankTotal { width: 52px; text-align: right; font-weight: 800; color: var(--blue); font-size: 17px; }
+  .rankTotal small { font-size: 10px; color: #94a3b8; font-weight: 600; }
+  .emptyTip { text-align: center; color: #94a3b8; font-size: 13px; padding: 40px 0; }
+
+  /* ---------- 密码弹窗 ---------- */
+  .modalMask {
+    position: fixed; inset: 0; background: rgba(15, 23, 42, .5); display: none;
+    align-items: center; justify-content: center; z-index: 60; padding: 20px;
+  }
+  .modalMask.show { display: flex; }
+  .modalCard {
+    width: 100%; max-width: 380px; background: #fff; border-radius: 20px; padding: 28px 26px 24px;
+    text-align: center; box-shadow: 0 30px 70px rgba(15, 23, 42, .3); animation: pop .2s ease-out;
+  }
+  @keyframes pop { from { transform: scale(.94); opacity: .6; } to { transform: none; opacity: 1; } }
+  .modalCard .ico { font-size: 30px; }
+  .modalCard h3 { font-size: 19px; margin: 8px 0 6px; }
+  .modalCard p { font-size: 13px; color: var(--ink-2); line-height: 1.7; margin-bottom: 16px; }
+  #pwdInput {
+    width: 100%; height: 50px; text-align: center; font-size: 24px; letter-spacing: .4em; font-weight: 700;
+    border: 1.5px solid var(--line); border-radius: 12px; outline: none; background: #fbfcff; padding-left: .4em;
+  }
+  #pwdInput:focus { border-color: var(--blue); background: #fff; box-shadow: 0 0 0 4px rgba(37,99,235,.1); }
+  #pwdErr { min-height: 20px; font-size: 13px; color: #dc2626; margin-top: 8px; }
+  .modalBtns { display: flex; gap: 10px; margin-top: 6px; }
+  .modalBtns button { flex: 1; height: 44px; border-radius: 11px; font-size: 14.5px; font-weight: 700; }
+  .modalBtns .cancel { background: #f2f5fc; color: #64748b; }
+  .modalBtns .ok { background: var(--blue); color: #fff; }
+  .modalBtns .ok:disabled { opacity: .6; }
+  .shake { animation: shake .3s; }
+  @keyframes shake { 0%,100%{transform:none} 25%{transform:translateX(-7px)} 50%{transform:translateX(7px)} 75%{transform:translateX(-4px)} }
+
+  /* 上报提示 */
+  .toast {
+    position: fixed; left: 50%; bottom: 34px; transform: translate(-50%, 20px); opacity: 0;
+    background: rgba(23, 32, 59, .93); color: #fff; font-size: 13.5px; padding: 11px 20px;
+    border-radius: 12px; z-index: 80; transition: .25s; pointer-events: none; font-weight: 600;
+  }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 1180px) {
+    .homeLayout { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 980px) {
+    .levelGrid { grid-template-columns: 1fr; }
+    .chips { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<!-- 登录 -->
+<div id="loginView">
+  <div class="loginCard">
+    <div class="brand">文华中学 · 信息科技</div>
+    <h1>数据解密闯关</h1>
+    <p class="sub">四关任务单：课前回顾 → 替换解密 → 换位解密 → 商用密码。<br>登录后全程线上作答，每关得分实时计入本班排名。</p>
+    <div class="row2">
+      <div class="field">
+        <label>真实姓名 <span style="color:#dc2626">*</span></label>
+        <input id="inName" maxlength="20" placeholder="请输入真实姓名" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>学号 <span style="color:#dc2626">*</span></label>
+        <input id="inSeat" maxlength="6" placeholder="如 1、12" autocomplete="off">
+      </div>
+      <div class="field">
+        <label>班级 <span style="color:#dc2626">*</span></label>
+        <input id="inClass" maxlength="3" inputmode="numeric" placeholder="三位数，如 701、711" autocomplete="off">
+      </div>
+    </div>
+    <button class="btnPrimary" id="joinBtn">进入闯关</button>
+    <div class="loginErr" id="loginErr"></div>
+    <div class="loginTip">姓名、学号、班级都必填，排行榜上会显示你的班级、姓名和学号。<br>页面刷新或意外关闭后，用同一个班级 + 学号 + 姓名登录，就能回到自己的进度和成绩。</div>
+  </div>
+</div>
+
+<!-- 学生端 -->
+<div id="appView">
+  <div class="topbar">
+    <button class="backBtn" id="backBtn">← 任务单</button>
+    <div class="brandMini"><i></i>数据解密闯关</div>
+    <div class="chips" id="chips"></div>
+    <span class="relChip" id="relChip" style="display:none"></span>
+    <div class="scoreBox"><b id="totalScore">0</b><span>/ 100 分</span></div>
+    <button class="boardBtn" id="boardBtn">🏆 排行榜</button>
+  </div>
+
+  <div id="homePane">
+    <div class="wrap">
+      <div class="hello">
+        <h2 id="helloName">同学，你好</h2>
+        <div class="meta" id="helloMeta"></div>
+        <div class="rankPill">我的排名 <b id="myRank">—</b> / <span id="allCount">1</span> 人</div>
+      </div>
+
+      <div class="flowCard">
+        <h3>🎯 本节课任务流程 <em>按顺序完成；老师开放的关卡也可以直接进去做</em></h3>
+        <div class="flow">
+          <div class="flowStep">
+            <div class="n">第 1 关</div>
+            <div class="t">课前回顾</div>
+            <div class="s">数据备份选择题，写出替换/换位密文</div>
+          </div>
+          <div class="flowArrow">→</div>
+          <div class="flowStep">
+            <div class="n">第 2 关</div>
+            <div class="t">替换解密</div>
+            <div class="s">用密码轮盘把 4 段密文还原成明文</div>
+          </div>
+          <div class="flowArrow">→</div>
+          <div class="flowStep">
+            <div class="n">第 3 关</div>
+            <div class="t">换位解密</div>
+            <div class="s">按列填回表格、按行读出，4 段密文</div>
+          </div>
+          <div class="flowArrow">→</div>
+          <div class="flowStep">
+            <div class="n">第 4 关</div>
+            <div class="t">商用密码</div>
+            <div class="s">填空、排序、选择三题；共 38 分</div>
+          </div>
+          <div class="flowArrow">→</div>
+          <div class="flowStep final">
+            <div class="n">🏆 结算</div>
+            <div class="t">本班排名</div>
+            <div class="s">四关总分 100 分，成绩优先、用时第二；<br>四关做完后可导出 PDF 任务单上交</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="reportBar" id="reportBar">
+        <div class="rbTxt">
+          <b id="rbTitle">🎉 四关全部完成！</b>
+          <span id="rbSub">可以导出 PDF 任务单，打印后交给老师。</span>
+        </div>
+        <button class="pdfBtn" id="pdfBtn">🖨 导出 PDF 任务单</button>
+      </div>
+
+      <div class="homeLayout">
+      <div class="levelGrid" id="levelGrid"></div>
+      <aside class="homeBoard">
+        <div class="hbHead"><b>🏆 本班排行榜</b><span class="hbCnt" id="hbCnt">— 人</span></div>
+        <div class="hbBody" id="hbBody"><div class="emptyTip">正在读取全班成绩…</div></div>
+        <div class="hbFoot"><span>我的名次 <b id="hbMeRank">—</b></span><span>总分 <b id="hbMeScore">0</b></span></div>
+      </aside>
+      </div>
+
+      <div class="note">
+        <b>计分规则：</b>第 1 关课前回顾 20 分（4 题各 5 分）；第 2 关替换解密 24 分（3 题各 8 分）；第 3 关换位解密 18 分（3 题各 6 分）；第 4 关商用密码 38 分（填空 24 + 排序 8 + 选择 6）。
+        <b>可以重玩：</b>第 2~4 关每关最多 2 次，系统取你的<b>最好成绩</b>。
+        <b>交作业：</b>四关全部完成后，这里会出现醒目的「🖨 导出 PDF 任务单」按钮，点它就能把四关成绩和作答打印成 PDF 交给老师。
+      </div>
+    </div>
+  </div>
+
+  <div id="levelPane"><iframe id="levelFrame" title="关卡"></iframe></div>
+</div>
+
+<!-- 排行榜 -->
+<div class="drawerMask" id="drawerMask"></div>
+<div class="drawer" id="drawer">
+  <div class="drawerHead">
+    <h3>🏆 本班排行榜</h3>
+    <span class="cnt" id="drawerCnt"></span>
+    <button class="drawerClose" id="drawerClose">✕</button>
+  </div>
+  <div class="drawerBody" id="drawerBody"></div>
+</div>
+
+<!-- 密码 -->
+<div class="modalMask" id="pwdMask">
+  <div class="modalCard" id="pwdCard">
+    <div class="ico">🔑</div>
+    <h3>第 2 关 · 关卡密码</h3>
+    <p>第 1 关已完成。请向老师获取 4 位密码，输入后进入第 2 关。</p>
+    <input id="pwdInput" maxlength="4" inputmode="numeric" placeholder="••••" autocomplete="off">
+    <div id="pwdErr"></div>
+    <div class="modalBtns">
+      <button class="cancel" id="pwdCancel">取消</button>
+      <button class="ok" id="pwdOk">解锁进入</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="platform-adapter.js"></script>
+<script>
+(function () {
+  'use strict';
+  var S = { sid: null, me: null, ranks: [], config: null, route: 'login', level: 0, pendingNext: 0 };
+  var LEVELS = [
+    { id: 1, name: '课前回顾', desc: '数据备份选择题，以及看转盘/栅栏写出替换/换位密文。4 题各 5 分，共 20 分。', max: 20 },
+    { id: 2, name: '替换解密', desc: '用密码轮盘把密文还原成明文，3 题各 8 分，共 24 分。', max: 24 },
+    { id: 3, name: '换位解密', desc: '按密钥选列数，把字母卡片拖入表格、按行读出，共 3 题 18 分。', max: 18 },
+    { id: 4, name: '商用密码', desc: '填空、排序、选择三题；共 38 分。', max: 38 }
+  ];
+  var LS_KEY = 'shujuaq_sid';
+
+  function $(id) { return document.getElementById(id); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('show');
+    clearTimeout(toast._t);
+    toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+  function api(path, opts) {
+    return fetch(path, Object.assign({ headers: { 'Content-Type': 'application/json' } }, opts || {}))
+      .then(function (r) { return r.json().catch(function () { return { ok: false, error: '服务器无响应' }; }); });
+  }
+
+  /* ---------------- 状态刷新 ---------------- */
+  function refresh() {
+    if (!S.sid) return Promise.resolve();
+    return api('/api/state?sid=' + encodeURIComponent(S.sid)).then(function (d) {
+      if (!d.ok) return;
+      S.me = d.me || S.me;
+      try { localStorage.setItem('jiami_offline', JSON.stringify(S.me)); } catch (e) {}
+      S.ranks = d.ranks || [];
+      S.config = d.config;
+      S.open = (d.me && d.me.open) || (d.session && d.session.open) || S.open;
+      renderAll();
+    }).catch(function () {});
+  }
+
+  function myRankRow() {
+    for (var i = 0; i < S.ranks.length; i++) if (S.ranks[i].sid === S.sid) return S.ranks[i];
+    return null;
+  }
+
+  function renderAll() {
+    if (!S.me) return;
+    $('totalScore').textContent = fmt(S.me.total);
+    $('helloName').textContent = S.me.name + ' 同学，你好';
+    var meta = [];
+    if (S.me.className) meta.push('班级 ' + S.me.className);
+    if (S.me.seat) meta.push('学号 ' + S.me.seat);
+    meta.push('已得 ' + fmt(S.me.total) + ' / 100 分');
+    $('helloMeta').textContent = meta.join(' · ');
+    var row = myRankRow();
+    $('myRank').textContent = row ? row.rank : '—';
+    $('allCount').textContent = Math.max(1, S.ranks.length);
+
+    renderChips();
+    renderLevels();
+    renderDrawer();
+    renderHomeBoard();
+  }
+
+  function renderHomeBoard() {
+    var body = document.getElementById('hbBody');
+    if (!body) return;
+    document.getElementById('hbCnt').textContent = S.ranks.length + ' 人';
+    if (!S.ranks.length) { body.innerHTML = '<div class="emptyTip">还没有同学上榜</div>'; return; }
+    var html = '';
+    S.ranks.slice(0, 60).forEach(function (r) {
+      var medal = r.rank === 1 ? 'g1' : r.rank === 2 ? 'g2' : r.rank === 3 ? 'g3' : '';
+      html += '<div class="hbRow' + (r.sid === S.sid ? ' me' : '') + '">' +
+        '<div class="hbNo ' + medal + '">' + r.rank + '</div>' +
+        '<div class="hbName"><b>' + esc(r.name) + (r.sid === S.sid ? ' <span style="color:#2563eb">（我）</span>' : '') + '</b>' +
+        '<span>' + (r.className ? esc(r.className) + ' 班 · ' : '') + '学号 ' + esc(r.seat || '—') + '</span></div>' +
+        '<div class="hbScore">' + fmt(r.total) + '<small>分</small></div>' +
+        '</div>';
+    });
+    body.innerHTML = html;
+    var me = myRankRow();
+    document.getElementById('hbMeRank').textContent = me ? (me.rank + ' / ' + S.ranks.length) : '未上榜';
+    document.getElementById('hbMeScore').textContent = me ? fmt(me.total) : '0';
+  }
+
+  function fmt(n) { return Math.round(Number(n || 0) * 10) / 10; }
+
+  function renderChips() {
+    var html = '';
+    var undone = true;
+    for (var i = 0; i < LEVELS.length; i++) {
+      var L = LEVELS[i];
+      var sc = S.me.levels && S.me.levels[L.id] ? S.me.levels[L.id].best : null;
+      var done = sc !== null && S.me.levels[L.id];
+      var active = S.route === 'level' && S.level === L.id;
+      var cls = 'chip' + (done ? ' done' : '') + (active ? ' active' : '');
+      html += '<div class="' + cls + '"><span class="dot"></span>第' + L.id + '关 ' + L.name +
+        (done ? ' · ' + fmt(sc) + '分' : '') + '</div>';
+    }
+    $('chips').innerHTML = html;
+
+    // 老师开放提示：开放的关不必答完前一关也能进
+    var open = S.open || (S.me && S.me.open) || { 1: true };
+    var openList = [];
+    for (var j = 1; j <= 4; j++) if (open[j]) openList.push(j);
+    var chip = $('relChip');
+    if (openList.length >= 4) {
+      chip.style.display = '';
+      chip.textContent = '⚡ 四关全部开放';
+    } else if (openList.length > 1) {
+      chip.style.display = '';
+      chip.textContent = '⚡ 已开放第 ' + openList.join('、') + ' 关';
+    } else {
+      chip.style.display = 'none';
+    }
+  }
+
+  function levelState(id) {
+    var rec = S.me.levels && S.me.levels[id];
+    var open = S.open || (S.me && S.me.open) || { 1: true };
+    var maxTry = (S.config && S.config.maxAttempts) || 2;
+    var att = (rec && rec.attempts) || 0;
+    var score = rec ? fmt(rec.best) : 0;
+    var tries = id >= 2 ? ('已做 ' + att + ' / ' + maxTry + ' 次') : '';
+    // 没开放就锁死，做完前一关也一样进不去
+    if (id !== 1 && !open[id]) {
+      return { done: !!rec, score: score, locked: true, lockText: '🔒 老师未开放', btnText: '等待老师开放', tries: tries };
+    }
+    // 第 2~4 关每人只有 2 次
+    if (id >= 2 && att >= maxTry) {
+      return { done: !!rec, score: score, locked: true, lockText: '🔒 2 次机会已用完', btnText: '次数已用完', tries: tries };
+    }
+    return { done: !!rec, score: score, locked: false, tries: tries };
+  }
+
+  function renderLevels() {
+    var html = '';
+    for (var i = 0; i < LEVELS.length; i++) {
+      var L = LEVELS[i], st = levelState(L.id);
+      var badge, btn;
+      if (st.locked) {
+        badge = '<span class="stateBadge locked">' + st.lockText + '</span>';
+        btn = '<button class="enterBtn locked" data-lv="' + L.id + '" data-locked="1">' + st.btnText + '</button>';
+      } else if (st.done) {
+        badge = '<span class="stateBadge done">已完成 ' + st.score + '/' + L.max + '</span>';
+        btn = '<button class="enterBtn ghost" data-lv="' + L.id + '">重新挑战</button>';
+      } else {
+        badge = '<span class="stateBadge new">待挑战</span>';
+        btn = '<button class="enterBtn" data-lv="' + L.id + '">' + (L.id === 1 ? '开始第 1 关' : '进入第 ' + L.id + ' 关') + '</button>';
+      }
+      html += '<div class="levelCard">' +
+        (st.done ? '<div class="doneFlag">✓</div>' : '') +
+        '<div class="tag">LEVEL ' + L.id + '</div>' +
+        '<h4>' + L.name + '</h4>' +
+        '<p>' + esc(L.desc) + '</p>' +
+        '<div class="footRow"><span class="pts">满分 <b>' + L.max + '</b> 分' + (st.tries ? ' <em class="tries">' + st.tries + '</em>' : '') + '</span>' + badge + '</div>' +
+        btn + '</div>';
+    }
+    $('levelGrid').innerHTML = html;
+    Array.prototype.forEach.call($('levelGrid').querySelectorAll('button[data-lv]'), function (b) {
+      b.addEventListener('click', function () {
+        var lv = Number(b.getAttribute('data-lv'));
+        if (b.getAttribute('data-locked')) {
+          toast('老师还没开放第 ' + lv + ' 关，请稍等或先做前面的关');
+          return;
+        }
+        requestLevel(lv);
+      });
+    });
+    updateReportBar();
+  }
+
+  /* ---------- 四关完成后导出 PDF 任务单 ---------- */
+  function allDone() {
+    if (!S.me || !S.me.levels) return false;
+    for (var i = 1; i <= 4; i++) if (!S.me.levels[i]) return false;
+    return true;
+  }
+
+  function updateReportBar() {
+    var bar = $('reportBar');
+    if (!bar) return;
+    var done = allDone();
+    bar.classList.toggle('show', done);
+    if (done) {
+      $('rbTitle').textContent = '🎉 四关全部完成！你的总分 ' + fmt(S.me.total) + ' / 100 分';
+      $('rbSub').textContent = '可以导出 PDF 任务单，打印后交给老师（点按钮会弹出打印窗口，选“另存为 PDF”）。';
+    }
+  }
+
+  function renderDrawer() {
+    var body = $('drawerBody');
+    $('drawerCnt').textContent = '共 ' + S.ranks.length + ' 人';
+    if (!S.ranks.length) { body.innerHTML = '<div class="emptyTip">还没有同学上榜</div>'; return; }
+    var html = '';
+    S.ranks.slice(0, 60).forEach(function (r) {
+      var medal = r.rank === 1 ? 'g1' : r.rank === 2 ? 'g2' : r.rank === 3 ? 'g3' : '';
+      html += '<div class="rankRow' + (r.sid === S.sid ? ' me' : '') + '">' +
+        '<div class="rankNo ' + medal + '">' + r.rank + '</div>' +
+        '<div class="rankName"><b>' + esc(r.name) + (r.sid === S.sid ? ' <span style="color:#2563eb">（我）</span>' : '') + '</b>' +
+        '<span>' + (r.className ? esc(r.className) + ' 班 · ' : '') + '学号 ' + esc(r.seat || '—') + ' · ' +
+        (r.l1 || 0) + '+' + (r.l2 || 0) + '+' + (r.l3 || 0) + '+' + (r.l4 || 0) + ' 分</span></div>' +
+        '<div class="rankTotal">' + fmt(r.total) + '<small>分</small></div>' +
+        '</div>';
+    });
+    body.innerHTML = html;
+  }
+
+  /* ---------------- 关卡切换 ---------------- */
+  function openLevel(lv) {
+    S.route = 'level';
+    S.level = lv;
+    $('homePane').style.display = 'none';
+    $('levelPane').style.display = 'block';
+    $('backBtn').style.display = 'flex';
+    $('appView').classList.add('inLevel');
+    $('levelFrame').src = '/levels/l' + lv + '.html?t=' + Date.now() + '&sid=' + encodeURIComponent(S.sid || '');
+    renderChips();
+  }
+
+  function goHome() {
+    S.route = 'home';
+    S.level = 0;
+    $('levelFrame').src = 'about:blank';
+    $('levelPane').style.display = 'none';
+    $('homePane').style.display = 'block';
+    $('backBtn').style.display = 'none';
+    $('appView').classList.remove('inLevel');
+    renderChips();
+    refresh();
+  }
+
+  function requestLevel(lv) {
+    var open = (S.me && S.me.open) || S.open || { 1: true };
+    var maxTry = (S.config && S.config.maxAttempts) || 2;
+    var att = (S.me.levels && S.me.levels[lv] && S.me.levels[lv].attempts) || 0;
+    if (lv !== 1 && !open[lv]) { toast('老师还没开放第 ' + lv + ' 关，请等老师开放'); return; }
+    if (lv >= 2 && att >= maxTry) { toast('第 ' + lv + ' 关每人只能做 ' + maxTry + ' 次，你的机会已经用完了'); return; }
+    openLevel(lv);
+  }
+
+  /* ---------------- 密码弹窗 ---------------- */
+  var pwdTimer = null;
+  function openPwd() {
+    $('pwdMask').classList.add('show');
+    $('pwdInput').value = '';
+    $('pwdErr').textContent = '';
+    $('pwdOk').disabled = false;
+    setTimeout(function () { $('pwdInput').focus(); }, 60);
+  }
+  function closePwd() {
+    $('pwdMask').classList.remove('show');
+  }
+  function submitPwd() {
+    var v = $('pwdInput').value.trim();
+    if (v.length !== 4) { $('pwdErr').textContent = '请输入 4 位数字密码'; return; }
+    $('pwdOk').disabled = true;
+    api('/api/unlock', { method: 'POST', body: JSON.stringify({ sid: S.sid, password: v }) }).then(function (d) {
+      if (d.ok) {
+        closePwd();
+        openLevel(2);
+      } else {
+        $('pwdErr').textContent = d.error || '密码不正确，请向老师确认';
+        $('pwdCard').classList.add('shake');
+        setTimeout(function () { $('pwdCard').classList.remove('shake'); }, 320);
+        $('pwdInput').value = '';
+        $('pwdInput').focus();
+        $('pwdOk').disabled = false;
+      }
+    }).catch(function () {
+      $('pwdErr').textContent = '网络异常，请稍后再试';
+      $('pwdOk').disabled = false;
+    });
+  }
+
+  /* ---------------- 上报成绩 ---------------- */
+  function reportLevel(level, payload) {
+    return api('/api/level', {
+      method: 'POST',
+      body: JSON.stringify(Object.assign({ sid: S.sid, level: level }, payload))
+    }).then(function (d) {
+      if (d.ok) {
+        S.me = d.me;
+        S.ranks = d.ranks || S.ranks;
+        renderAll();
+        var row = myRankRow();
+        toast('第 ' + level + ' 关成绩已上报：' + fmt(d.score) + ' 分' + (row ? '，当前第 ' + row.rank + ' 名' : ''));
+      } else {
+        toast(d.error || '成绩上报失败');
+      }
+      return d;
+    }).catch(function () { toast('成绩上报失败，请检查网络'); });
+  }
+
+  /* ---------------- iframe 消息 ---------------- */
+  window.addEventListener('message', function (e) {
+    var d = e.data;
+    if (!d || typeof d !== 'object' || !d.type) return;
+    if (d.type === 'l1:done') {
+      reportLevel(1, { score: d.score, timeMs: d.timeMs, extra: d.extra });
+    } else if (d.type === 'l2:done') {
+      if (d.alreadySubmitted) refresh(); else reportLevel(2, { score: d.score, timeMs: d.timeMs, extra: d.extra });
+    } else if (d.type === 'l3:done') {
+      if (d.alreadySubmitted) refresh(); else reportLevel(3, { score: d.score, timeMs: d.timeMs, extra: d.extra });
+    } else if (d.type === 'l4:done') {
+      reportLevel(4, { score: d.score, timeMs: d.timeMs, extra: d.extra, answers: d.answers });
+    } else if (d.type === 'level:home') {
+      goHome();
+    } else if (d.type === 'l1:next') {
+      requestLevel(2);
+    } else if (d.type === 'l2:next') {
+      requestLevel(3);
+    } else if (d.type === 'l3:next') {
+      requestLevel(4);
+    } else if (d.type === 'l3:again') {
+      requestLevel(3);
+    } else if (d.type === 'need:sid') {
+      if (!S.sid) toast('登录已失效，请回到任务单重新输入姓名');
+    }
+  });
+
+  /* ---------------- 加入 ---------------- */
+  function join() {
+    var name = $('inName').value.trim();
+    var seat = $('inSeat').value.trim();
+    var className = $('inClass').value.trim();
+    $('loginErr').textContent = '';
+    if (!name) { $('loginErr').textContent = '请填写真实姓名'; $('inName').focus(); return; }
+    if (!seat) { $('loginErr').textContent = '请填写学号'; $('inSeat').focus(); return; }
+    if (!className) { $('loginErr').textContent = '请填写班级'; $('inClass').focus(); return; }
+    if (!/^[0-9A-Za-z\u4e00-\u9fa5_-]{1,6}$/.test(seat)) {
+      $('loginErr').textContent = '学号填 1~6 位数字或字母（一般写序号，如 1、12）';
+      $('inSeat').focus();
+      return;
+    }
+    if (!/^\d{3}$/.test(className)) {
+      $('loginErr').textContent = '班级请填三位数，如 701（7年级1班）、711（7年级11班）';
+      $('inClass').focus();
+      return;
+    }
+    $('joinBtn').disabled = true;
+    api('/api/join', {
+      method: 'POST',
+      body: JSON.stringify({ name: name, seat: seat, className: className })
+    }).then(function (d) {
+      if (!d.ok) { $('loginErr').textContent = d.error || '加入失败'; $('joinBtn').disabled = false; return; }
+      S.sid = d.sid;
+      try { localStorage.setItem(LS_KEY, d.sid); } catch (e) {}
+      enterApp(d.me);
+      refresh();
+      if (d.resumed) toast('已接上你之前的进度，继续闯关吧');
+    }).catch(function () {
+      $('loginErr').textContent = '无法连接服务器，请确认在同一个网络';
+      $('joinBtn').disabled = false;
+    });
+  }
+
+  function enterApp(me) {
+    S.me = me || S.me;
+    $('loginView').style.display = 'none';
+    $('appView').style.display = 'flex';
+    goHome();
+    setInterval(function () { if (S.sid) refresh(); }, 4000);
+  }
+
+  /* ---------------- 绑定 ---------------- */
+  $('joinBtn').addEventListener('click', join);
+  ['inName', 'inSeat'].forEach(function (id) {
+    $(id).addEventListener('keydown', function (e) { if (e.key === 'Enter') join(); });
+  });
+  $('backBtn').addEventListener('click', goHome);
+  $('boardBtn').addEventListener('click', function () {
+    refresh().then(function () {
+      $('drawer').classList.add('show');
+      $('drawerMask').classList.add('show');
+    });
+  });
+  $('drawerClose').addEventListener('click', function () {
+    $('drawer').classList.remove('show');
+    $('drawerMask').classList.remove('show');
+  });
+  $('drawerMask').addEventListener('click', function () {
+    $('drawer').classList.remove('show');
+    $('drawerMask').classList.remove('show');
+  });
+  $('pwdOk').addEventListener('click', submitPwd);
+  $('pwdCancel').addEventListener('click', closePwd);
+  $('pdfBtn').addEventListener('click', function () {
+    if (!S.sid) { toast('登录已失效，请重新登录'); return; }
+    if (!allDone()) { toast('四关全部完成后才能导出任务单'); return; }
+    window.open('/report.html?sid=' + encodeURIComponent(S.sid) + '&print=1', '_blank');
+  });
+  $('pwdInput').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') submitPwd();
+    if (e.key === 'Escape') closePwd();
+    if (!/^[0-9]*$/.test(e.key) && e.key.length === 1) e.preventDefault();
+  });
+
+  // 每次打开都必须先登录（学号 + 真实姓名），避免同一台电脑串用别人的账号。
+  // 用同一个学号 + 姓名登录，会自动接上之前的成绩与进度。
+  if (window.__platformJoin) {
+    // 平台版：身份来自平台登录（游客则走沙盒），不再填姓名/学号/班级
+    document.documentElement.classList.add('platform-mode');
+    window.__platformJoin().then(function (d) {
+      if (!d || !d.ok) {
+        document.documentElement.classList.remove('platform-mode');
+        $('loginErr').textContent = (d && d.error) || '进入任务单失败，请刷新重试';
+        return;
+      }
+      S.sid = d.sid;
+      try { localStorage.setItem(LS_KEY, d.sid); } catch (e) {}
+      enterApp(d.me);
+      refresh();
+    });
+  } else {
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  }
+})();
+</script>
+</body>
+</html>

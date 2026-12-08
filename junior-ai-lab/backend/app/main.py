@@ -9,6 +9,7 @@ load_dotenv()
 
 from app.database import Base, engine, SessionLocal, migrate_schema
 from app.routers import auth, dashboard, submissions, synthesize, management, courses, recognition, events
+from app.routers import decryption, scores
 from app.routers.ai_evaluation import router as ai_evaluation_router
 from app.routers.analytics import router as analytics_router
 from app.routers.cnn import race, leaderboard, dataset, model_design, model_test, statistics, evaluation, materials
@@ -62,6 +63,9 @@ app.include_router(analytics_router)
 app.include_router(courses.router)
 app.include_router(recognition.router)
 app.include_router(events.router)
+app.include_router(decryption.router)
+app.include_router(decryption.legacy_router)
+app.include_router(scores.router)
 
 app.include_router(race.router)
 app.include_router(leaderboard.router)

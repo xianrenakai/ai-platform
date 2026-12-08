@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>商用密码 · 数据解密</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif;
+        }
+
+        body {
+            background-image: linear-gradient(to bottom right, #e6f2ff, #f0f9ff);
+            color: #333;
+            line-height: 1.7;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 980px;
+            margin: 0 auto;
+            padding: 28px;
+            background-color: white;
+            border-radius: 15px;
+            box-shadow: 0 10px 30px rgba(0, 60, 150, 0.1);
+        }
+
+        .header {
+            text-align: center;
+            padding-bottom: 22px;
+            border-bottom: 2px solid #e6f0ff;
+            margin-bottom: 26px;
+        }
+
+        .level-badge {
+            display: inline-block;
+            background-color: #eaf2ff;
+            color: #0066cc;
+            border: 1px solid #cbdfff;
+            font-size: 0.92rem;
+            font-weight: 700;
+            letter-spacing: 1px;
+            padding: 5px 16px;
+            border-radius: 20px;
+            margin-bottom: 12px;
+        }
+
+        h1 {
+            color: #0066cc;
+            font-size: 2.1rem;
+            margin-bottom: 10px;
+            text-shadow: 1px 1px 3px rgba(0, 0, 0, 0.08);
+        }
+
+        .subtitle {
+            color: #6699cc;
+            font-size: 1.05rem;
+            max-width: 720px;
+            margin: 0 auto;
+        }
+
+        .rule-bar {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: center;
+            gap: 10px;
+            margin-top: 14px;
+        }
+
+        .rule-chip {
+            background-color: #f4f8ff;
+            border: 1px solid #d6e6ff;
+            color: #336699;
+            font-size: 0.9rem;
+            padding: 6px 12px;
+            border-radius: 20px;
+        }
+
+        .rule-chip strong {
+            color: #cc1631;
+        }
+
+        .question-card {
+            background-color: #f8fbff;
+            border: 2px solid #dcebff;
+            border-radius: 14px;
+            padding: 24px;
+            margin-bottom: 24px;
+        }
+
+        .question-head {
+            display: flex;
+            align-items: flex-start;
+            gap: 14px;
+            margin-bottom: 16px;
+        }
+
+        .question-number {
+            flex: 0 0 auto;
+            width: 38px;
+            height: 38px;
+            border-radius: 50%;
+            background-color: #0066cc;
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 1.1rem;
+        }
+
+        .question-text {
+            font-size: 1.15rem;
+            font-weight: 600;
+            color: #004080;
+        }
+
+        .question-points {
+            margin-left: auto;
+            flex: 0 0 auto;
+            background-color: #fff2df;
+            color: #cc7a00;
+            border: 1px solid #ffd9a3;
+            font-size: 0.85rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 14px;
+        }
+
+        textarea {
+            width: 100%;
+            min-height: 130px;
+            padding: 16px;
+            font-size: 1.02rem;
+            line-height: 1.7;
+            border: 2px solid #c9e0ff;
+            border-radius: 10px;
+            background-color: #fdfeff;
+            resize: vertical;
+            transition: all 0.25s;
+        }
+
+        textarea:focus {
+            outline: none;
+            border-color: #0066cc;
+            box-shadow: 0 0 0 3px rgba(0, 102, 204, 0.16);
+        }
+
+        .word-count {
+            display: flex;
+            justify-content: space-between;
+            font-size: 0.88rem;
+            color: #8a97a8;
+            margin-top: 8px;
+        }
+
+        .word-count .num {
+            font-weight: 700;
+            color: #0066cc;
+        }
+
+        .word-count .num.full {
+            color: #00994d;
+        }
+
+        .submit-area {
+            text-align: center;
+            margin-top: 10px;
+        }
+
+        .submit-btn {
+            background-color: #00cc66;
+            color: white;
+            border: none;
+            box-shadow: 0 4px 0 #00994d;
+            padding: 16px 60px;
+            font-size: 1.15rem;
+            font-weight: 700;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .submit-btn:hover {
+            background-color: #00b359;
+            transform: translateY(-2px);
+        }
+
+        .submit-hint {
+            display: block;
+            margin-top: 12px;
+            font-size: 0.92rem;
+            color: #8a97a8;
+        }
+
+        /* ===== 完成页（与其他关统一的分数卡片） ===== */
+        .final-box {
+            display: none;
+            text-align: center;
+            background: #fff;
+            border: 2px solid #d6e4ff;
+            border-radius: 14px;
+            padding: 20px;
+            margin-top: 14px;
+        }
+
+        .final-title {
+            color: #0b3a66;
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 4px;
+        }
+
+        .final-desc {
+            color: #475467;
+            font-size: 13px;
+            margin-bottom: 10px;
+        }
+
+        .final-score {
+            font-size: 34px;
+            font-weight: 800;
+            color: #b42318;
+        }
+
+        .all-done {
+            display: inline-block;
+            background-color: #0066cc;
+            color: white;
+            font-weight: 700;
+            padding: 10px 24px;
+            border-radius: 30px;
+            margin-bottom: 22px;
+            font-size: 1rem;
+        }
+
+        .answer-preview {
+            text-align: left;
+            background-color: white;
+            border: 2px dashed #b3d9ff;
+            border-radius: 12px;
+            padding: 18px 22px;
+            margin-bottom: 18px;
+        }
+
+        .answer-preview h3 {
+            color: #0066cc;
+            font-size: 1.05rem;
+            margin-bottom: 8px;
+        }
+
+        .answer-preview p {
+            color: #333;
+            font-size: 1rem;
+            white-space: pre-wrap;
+            margin-bottom: 14px;
+        }
+
+        .answer-preview p:last-child {
+            margin-bottom: 0;
+        }
+
+        .reference {
+            text-align: left;
+            background-color: #fffbee;
+            border-left: 6px solid #ffcc66;
+            border-radius: 0 10px 10px 0;
+            padding: 18px 22px;
+            margin-bottom: 22px;
+        }
+
+        .reference h3 {
+            color: #cc7a00;
+            font-size: 1.05rem;
+            margin-bottom: 10px;
+        }
+
+        .reference ul {
+            padding-left: 22px;
+            color: #555;
+            font-size: 0.98rem;
+        }
+
+        .reference li {
+            margin-bottom: 6px;
+        }
+
+        .final-actions {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+
+        .level-btn {
+            padding: 14px 30px;
+            font-size: 1.05rem;
+            border-radius: 10px;
+            border: none;
+            cursor: pointer;
+            font-weight: 700;
+            transition: all 0.3s;
+        }
+
+        .ghost-btn {
+            background-color: #eef3fa;
+            color: #336699;
+            box-shadow: 0 4px 0 #ccd8e6;
+        }
+
+        .ghost-btn:hover {
+            background-color: #e2eaf5;
+            transform: translateY(-2px);
+        }
+
+        .copy-btn {
+            background-color: #9933cc;
+            color: white;
+            box-shadow: 0 4px 0 #660099;
+        }
+
+        .copy-btn:hover {
+            background-color: #8822bb;
+            transform: translateY(-2px);
+        }
+
+        .toast {
+            position: fixed;
+            left: 50%;
+            bottom: 40px;
+            transform: translateX(-50%) translateY(20px);
+            background-color: rgba(0, 0, 0, 0.82);
+            color: white;
+            padding: 12px 26px;
+            border-radius: 24px;
+            font-size: 0.95rem;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s;
+            z-index: 1200;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 26px;
+            padding-top: 18px;
+            border-top: 1px solid #e6f0ff;
+            color: #6699cc;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 640px) {
+            .container {
+                padding: 18px;
+            }
+
+            h1 {
+                font-size: 1.7rem;
+            }
+
+            .question-points {
+                display: none;
+            }
+
+            .submit-btn {
+                width: 100%;
+                padding: 15px 0;
+            }
+        }
+    
+        /* ===== 商用密码题专用 ===== */
+        .task3-block { margin: 14px 0; }
+        .t3-title { font-size: 15px; color: #0b3a66; margin-bottom: 10px; display: flex; align-items: center; gap: 8px; }
+        .t3-num { display: inline-flex; align-items: center; justify-content: center; width: 26px; height: 26px; border-radius: 8px; background: #eaf2ff; color: #0066cc; font-size: 14px; font-weight: 800; }
+        .t3-desc { font-size: 13px; color: #475467; margin-bottom: 8px; }
+        .fill-item { font-size: 14px; color: #334155; padding: 7px 0; line-height: 2.1; }
+        .drop-slot { display: inline-block; min-width: 62px; padding: 1px 8px; margin: 0 2px; border: 1.5px dashed #7db0ff; border-radius: 7px; background: #f8fbff; color: #1e3a8a; font-weight: 700; cursor: pointer; user-select: none; }
+        .drop-slot.filled { border-style: solid; background: #eaf2ff; }
+        .drop-slot.slot-ok { background: #f0fdf4; border-color: #22c55e; color: #15803d; }
+        .slot-ph { color: #94a3b8; font-weight: 500; font-size: 12px; }
+        .option-pool { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 4px; }
+        .opt-chip { display: inline-block; padding: 4px 12px; border: 1.5px solid #cbdfff; border-radius: 999px; background: #fff; color: #1e3a8a; font-size: 13px; font-weight: 700; cursor: grab; user-select: none; }
+        .opt-chip:hover { background: #f0f6ff; }
+        .opt-chip.picked { border-color: #2f6fed; box-shadow: 0 0 0 3px rgba(47,111,237,.15); }
+        .opt-chip.used { opacity: .4; }
+        .pool-hint { font-size: 12px; color: #94a3b8; }
+        .sort-item { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: #334155; padding: 6px 0; border-bottom: 1px dashed #eef2fa; }
+        .sort-input { width: 34px; height: 30px; text-align: center; border: 1.5px solid #cbdfff; border-radius: 7px; font-size: 14px; font-weight: 800; color: #1e3a8a; }
+        .sort-item.sort-ok { background: #f0fdf4; border-radius: 8px; padding-left: 8px; padding-right: 8px; }
+        .sort-item.sort-ok .sort-input { border-color: #22c55e; background: #fff; color: #15803d; }
+        .choice-item { display: block; font-size: 13.5px; color: #334155; padding: 6px 0; cursor: pointer; }
+        .choice-item input { margin-right: 8px; accent-color: #2f6fed; }
+        .choice-item.choice-ok { background: #f0fdf4; border-radius: 8px; padding-left: 8px; color: #15803d; }
+        .t3-mark { font-weight: 800; margin-left: 6px; }
+        .t3-mark.ok { color: #16a34a; } .t3-mark.bad { color: #dc2626; }
+        .score-display { font-size: 13px; color: #475467; font-weight: 700; }
+        .quiz-head { display: flex; align-items: center; justify-content: space-between; margin: 16px 0 4px; }
+        .quiz-head h4 { font-size: 16px; color: #0b3a66; }
+        .final-box.show { display: block !important; }
+        .reviewGrid { display: grid; gap: 8px; margin: 14px 0; }
+        .reviewItem { font-size: 13px; color: #475467; background: #f8fbff; border: 1px solid #eaf0ff; border-radius: 8px; padding: 8px 10px; }
+
+    </style>
+    <link rel="stylesheet" href="shell.css">
+    <script src="board.js" defer></script>
+</head>
+<body class="lv4">
+    <div class="container">
+        <div class="header">
+            <div class="level-badge">第 4 关 · 商用密码</div>
+            <h1>商用密码</h1>
+            <p class="subtitle">结合我国商用密码的发展与应用，完成填空、时间排序和辨析选择。</p>
+            <div class="rule-bar">
+                <span class="rule-chip">共 <strong>30</strong> 分</span>
+                <span class="rule-chip">填空 <strong>18</strong> · 排序 <strong>8</strong> · 选择 <strong>4</strong></span>
+            </div>
+        </div>
+
+        <div id="quizArea">
+            <div class="task3-block">
+                <h3 class="t3-title"><span class="t3-num">一</span>填空（基础）</h3>
+                <div class="fill-list" id="fillList"></div>
+            </div>
+            <div class="task3-block">
+                <h3 class="t3-title"><span class="t3-num">二</span>时间排序（理解）</h3>
+                <p class="t3-desc">按时间先后，在每个事件前填序号 1～4：</p>
+                <div class="sort-list" id="sortList"></div>
+            </div>
+            <div class="task3-block">
+                <h3 class="t3-title"><span class="t3-num">三</span>选择（辨析）</h3>
+                <div class="choice-list" id="choiceList"></div>
+            </div>
+            <div class="quiz-head">
+                <h4>商用密码练习（共 38 分）</h4>
+                <span class="score-display" id="scoreDisplay3">当前得分：0/38</span>
+            </div>
+            <div class="submit-area">
+                <span class="submit-hint">已填 <b id="curScore3">0</b> 项（提交后才判分）</span>
+                <button class="submit-btn" id="submitBtn3">提交并计分</button>
+            </div>
+        </div>
+
+        <div class="final-box" id="finalBox3">
+            <div class="all-done">🎉 四关全部完成</div>
+            <h2 class="final-title">第 4 关完成！</h2>
+            <p class="final-desc">成绩已自动上报，右侧排行榜会实时更新。</p>
+            <div>本关得分 <span class="final-score" id="finalScore3">0</span> <span style="font-size:13px;color:#7c93b1">/ 38</span></div>
+            <div class="reviewGrid" id="reviewGrid3" style="grid-template-columns:1fr;"></div>
+            <div class="final-actions">
+                <button class="level-btn ghost-btn" id="againBtn3">重新挑战</button>
+                <button class="level-btn ghost-btn" id="backHomeBtn4">回到任务单</button>
+            </div>
+        </div>
+
+        <div class="footer"><p>信息科技 | 数据解密</p></div>
+    </div>
+    <div class="toast" id="toast"></div>
+
+    <script>
+(function () {
+  'use strict';
+  var LEVEL_START_AT = Date.now();
+  var IN_SHELL = false;
+  try { IN_SHELL = !!(window.parent && window.parent !== window); } catch (e) {}
+  function postToParent(msg) { if (IN_SHELL) { try { window.parent.postMessage(msg, '*'); } catch (e) {} } }
+  function $(id) { return document.getElementById(id); }
+  function toast(msg) {
+    var t = $('toast'); t.textContent = msg; t.classList.add('show');
+    clearTimeout(toast._t); toast._t = setTimeout(function () { t.classList.remove('show'); }, 2200);
+  }
+
+  var FILL_Q = [
+    { parts: ['我国商用密码的发展起步于 20 世纪 90 年代开启的 “', '” 工程。'], answers: ['金字'] },
+    { parts: ['2008～2018 年，受电子政务、', '等数字化社会经济新模式的带动，政务、', '等重要领域的商用密码应用需求快速增长。'], answers: ['电子商务', '金融'] },
+    { parts: ['', '年《中华人民共和国密码法》颁布，商用密码发展进入了有法可依的新历史时期。'], answers: ['2019'] },
+    { parts: ['目前我国 SM2、', '、', '等算法逐步成为国际标准。'], answers: ['SM3', 'SM4'] }
+  ];
+  var SORT_EVENTS = [
+    'SM2、SM3、SM4 等算法逐步成为国际标准',
+    '“金字”工程开启，商用密码技术、产品开始出现',
+    '2008～2018 年，政务、金融应用需求快速增长',
+    '《中华人民共和国密码法》颁布，有法可依'
+  ];
+  var SORT_ANS = ['4', '1', '2', '3'];
+  var CHOICE_OPTIONS = [
+    '我国商用密码是近十年才刚刚开始研究的',
+    '2019 年密码法颁布后，商用密码发展有了法律保障',
+    'SM2、SM3、SM4 是外国发明的算法',
+    '商用密码只用于军事，和普通人没有关系'
+  ];
+  var CHOICE_ANS = 1;
+  var POOL_OPTIONS = ['金字','电子商务','金融','2019','SM3','SM4','2018','移动支付','SM1','DES','医疗','AES'];
+  for (var i = POOL_OPTIONS.length - 1; i > 0; i--) {
+    var j = Math.floor(Math.random() * (i + 1)); var t = POOL_OPTIONS[i]; POOL_OPTIONS[i] = POOL_OPTIONS[j]; POOL_OPTIONS[j] = t;
+  }
+
+  var fillCount = 0, fillHtml = '';
+  FILL_Q.forEach(function (q, qi) {
+    var line = '<div class="fill-item">' + (qi + 1) + '. ';
+    for (var k = 0; k < q.answers.length; k++) {
+      fillCount++;
+      line += q.parts[k] + '<span class="drop-slot" id="slot3-' + fillCount + '" data-idx="' + fillCount + '"><span class="slot-ph">拖入</span></span> ';
+    }
+    line += q.parts[q.answers.length] + '<span class="t3-mark" id="mf3-' + (qi + 1) + '"></span></div>';
+    fillHtml += line;
+  });
+  fillHtml += '<div class="option-pool" id="optionPool">' + POOL_OPTIONS.map(function (v) {
+    return '<span class="opt-chip" draggable="true" data-val="' + v + '">' + v + '</span>';
+  }).join('') + '</div><div class="pool-hint">把正确选项拖到上面的空里（也可以先点选项，再点空）</div>';
+  $('fillList').innerHTML = fillHtml;
+
+  $('sortList').innerHTML = SORT_EVENTS.map(function (ev, i) {
+    return '<div class="sort-item"><input class="sort-input" id="s3-' + (i + 1) + '" maxlength="1" placeholder="序" autocomplete="off"><span>' + ev + '</span><span class="t3-mark" id="ms3-' + (i + 1) + '"></span></div>';
+  }).join('');
+  $('choiceList').innerHTML = '<div style="font-size:13px;color:#334155;margin-bottom:8px;">选出正确的一项：</div>' +
+    CHOICE_OPTIONS.map(function (op, idx) {
+      return '<label class="choice-item"><input type="radio" name="choice3" value="' + idx + '"><span>' + String.fromCharCode(65 + idx) + '. ' + op + '</span></label>';
+    }).join('') + '<div class="t3-mark" id="mc3" style="margin-top:4px;"></div>';
+
+  function norm(v) { return String(v || '').replace(/\s/g, '').toUpperCase(); }
+  var selectedChip = null, pool = $('optionPool');
+  function markSelected(chip) { if (selectedChip) selectedChip.classList.remove('picked'); selectedChip = chip; if (chip) chip.classList.add('picked'); }
+  function returnChip(val) { Array.prototype.forEach.call(pool.querySelectorAll('.opt-chip'), function (c) { if (c.getAttribute('data-val') === val) { c.classList.remove('used'); c.style.display = ''; } }); }
+  function placeChip(chip, slot) {
+    if (!chip || !slot) return;
+    var old = slot.getAttribute('data-val'); if (old) returnChip(old);
+    var val = chip.getAttribute('data-val');
+    chip.classList.add('used'); chip.style.display = 'none';
+    slot.setAttribute('data-val', val); slot.textContent = val; slot.classList.add('filled');
+    markSelected(null); refresh3();
+  }
+  function clearSlot(slot) {
+    var val = slot.getAttribute('data-val'); if (!val) return;
+    returnChip(val); slot.removeAttribute('data-val');
+    slot.innerHTML = '<span class="slot-ph">拖入</span>'; slot.classList.remove('filled'); refresh3();
+  }
+  Array.prototype.forEach.call(pool.querySelectorAll('.opt-chip'), function (chip) {
+    chip.addEventListener('click', function () { if (chip.classList.contains('used')) return; markSelected(chip === selectedChip ? null : chip); });
+    chip.addEventListener('dragstart', function (e) { try { e.dataTransfer.setData('text/plain', chip.getAttribute('data-val')); } catch (err) {} markSelected(chip); });
+  });
+  for (var si = 1; si <= fillCount; si++) {
+    (function (slot) {
+      slot.addEventListener('click', function () { if (slot.getAttribute('data-val')) { clearSlot(slot); return; } if (selectedChip) placeChip(selectedChip, slot); });
+      slot.addEventListener('dragover', function (e) { e.preventDefault(); });
+      slot.addEventListener('drop', function (e) {
+        e.preventDefault(); var val = ''; try { val = e.dataTransfer.getData('text/plain'); } catch (err) {}
+        var chip = null; Array.prototype.forEach.call(pool.querySelectorAll('.opt-chip'), function (c) { if (c.getAttribute('data-val') === val && !c.classList.contains('used')) chip = c; });
+        if (chip) placeChip(chip, slot);
+      });
+    })($('slot3-' + si));
+  }
+
+  function refresh3() {
+    var n = 0, i;
+    for (i = 1; i <= fillCount; i++) $('slot3-' + i).classList.remove('slot-ok');
+    for (i = 1; i <= 4; i++) {
+      var ms = $('ms3-' + i); ms.textContent = ''; ms.className = 't3-mark';
+      var mf = $('mf3-' + i); mf.textContent = ''; mf.className = 't3-mark';
+      $('s3-' + i).classList.remove('ans-ok'); $('s3-' + i).parentNode.classList.remove('sort-ok');
+    }
+    $('mc3').textContent = ''; $('mc3').className = 't3-mark';
+    Array.prototype.forEach.call(document.querySelectorAll('.choice-item'), function (el) { el.classList.remove('choice-ok'); });
+    for (i = 1; i <= fillCount; i++) if ($('slot3-' + i).getAttribute('data-val')) n++;
+    for (i = 1; i <= 4; i++) if (norm($('s3-' + i).value)) n++;
+    if (document.querySelector('input[name="choice3"]:checked')) n++;
+    $('curScore3').textContent = n;
+  }
+  function reorderSort() {
+    var list = $('sortList'), rows = [];
+    for (var i = 1; i <= 4; i++) {
+      var inp = $('s3-' + i), v = parseInt(inp.value, 10);
+      rows.push({ row: inp.parentNode, num: (v >= 1 && v <= 4) ? v : 99, idx: i });
+    }
+    rows.sort(function (a, b) { return a.num - b.num || a.idx - b.idx; });
+    rows.forEach(function (r) { list.appendChild(r.row); });
+  }
+  for (var j = 1; j <= 4; j++) { (function (idx) { $('s3-' + idx).addEventListener('input', function () { refresh3(); reorderSort(); }); })(j); }
+  Array.prototype.forEach.call(document.querySelectorAll('input[name="choice3"]'), function (el) { el.addEventListener('change', refresh3); });
+
+  $('submitBtn3').addEventListener('click', function () {
+    var blank = 0, i;
+    for (i = 1; i <= fillCount; i++) if (!$('slot3-' + i).getAttribute('data-val')) blank++;
+    for (i = 1; i <= 4; i++) if (!norm($('s3-' + i).value)) blank++;
+    if (!document.querySelector('input[name="choice3"]:checked')) blank++;
+    if (blank > 0 && !confirm('还有 ' + blank + ' 处没填，未填按 0 分算。确定提交吗？')) return;
+
+    var total = 0, idx = 0, reviews = [];
+    FILL_Q.forEach(function (q, qi) {
+      var allOk = true, got = [];
+      q.answers.forEach(function (ans) {
+        idx++;
+        var v = $('slot3-' + idx).getAttribute('data-val') || '';
+        var ok = v === ans; got.push(v || '（未填）');
+        if (ok) { total += 4; $('slot3-' + idx).classList.add('slot-ok'); } else allOk = false;
+      });
+      var mark = $('mf3-' + (qi + 1));
+      mark.textContent = allOk ? '✓' : '✗'; mark.className = 't3-mark ' + (allOk ? 'ok' : 'bad');
+      reviews.push('<div class="reviewItem">填空 ' + (qi + 1) + '：你的答案 <b>' + got.join(' / ') + '</b>　' +
+        (allOk ? '<span style="color:#16a34a">✓ 得 ' + (q.answers.length * 4) + ' 分</span>' : '<span style="color:#dc2626">✗</span>') + '</div>');
+    });
+    var sortAllOk = SORT_ANS.every(function (a, i) { return norm($('s3-' + (i + 1)).value) === a; });
+    SORT_ANS.forEach(function (ans, i) {
+      var v = norm($('s3-' + (i + 1)).value), ok = v === ans;
+      var mark = $('ms3-' + (i + 1)); mark.textContent = ok ? '✓' : '✗'; mark.className = 't3-mark ' + (ok ? 'ok' : 'bad');
+      if (ok) { total += 2; $('s3-' + (i + 1)).classList.add('ans-ok'); $('s3-' + (i + 1)).parentNode.classList.add('sort-ok'); }
+    });
+    reviews.push('<div class="reviewItem">时间排序：' +
+      '<span style="color:' + (sortAllOk ? '#16a34a' : '#dc2626') + '">' + (sortAllOk ? '✓ 全对得 8 分' : '✗ 有错') + '</span></div>');
+    var sel = document.querySelector('input[name="choice3"]:checked');
+    var okChoice = !!sel && Number(sel.value) === CHOICE_ANS;
+    var mc = $('mc3'); mc.textContent = okChoice ? '✓ 正确' : '✗ 不正确'; mc.className = 't3-mark ' + (okChoice ? 'ok' : 'bad');
+    if (okChoice) { total += 6; Array.prototype.forEach.call(document.querySelectorAll('.choice-item'), function (el) { if (el.querySelector('input[value="' + CHOICE_ANS + '"]')) el.classList.add('choice-ok'); }); }
+    reviews.push('<div class="reviewItem">选择辨析：' + (okChoice ? '<span style="color:#16a34a">✓ 得 6 分</span>' : '<span style="color:#dc2626">✗ 0 分</span>') + '</div>');
+
+    $('finalScore3').textContent = total;
+    $('scoreDisplay3').textContent = '当前得分：' + total + '/38';
+    $('reviewGrid3').innerHTML = reviews.join('');
+    $('quizArea').style.display = 'none';
+    $('finalBox3').classList.add('show');
+    $('finalBox3').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    toast('本关得分：' + total + '/38');
+
+    var ansMap = {};
+    for (i = 1; i <= fillCount; i++) ansMap['fill' + i] = $('slot3-' + i).getAttribute('data-val') || '';
+    for (i = 1; i <= 4; i++) ansMap['sort' + i] = norm($('s3-' + i).value);
+    ansMap.choice = sel ? String(Number(sel.value)) : '';
+    if (IN_SHELL) postToParent({ type: 'l4:done', level: 4, score: total, timeMs: Date.now() - LEVEL_START_AT, extra: { total: total, answers: ansMap } });
+  });
+
+  $('againBtn3').addEventListener('click', function () {
+    for (var ci = 1; ci <= fillCount; ci++) {
+      var slot = $('slot3-' + ci), val = slot.getAttribute('data-val');
+      if (val) { returnChip(val); slot.removeAttribute('data-val'); slot.innerHTML = '<span class="slot-ph">拖入</span>'; slot.classList.remove('filled', 'slot-ok'); }
+    }
+    for (var si = 1; si <= 4; si++) { $('s3-' + si).value = ''; $('s3-' + si).classList.remove('ans-ok'); $('s3-' + si).parentNode.classList.remove('sort-ok'); }
+    Array.prototype.forEach.call(document.querySelectorAll('input[name="choice3"]'), function (el) { el.checked = false; });
+    $('finalBox3').classList.remove('show');
+    $('quizArea').style.display = 'block';
+    refresh3();
+  });
+  document.getElementById('backHomeBtn4').addEventListener('click', function () { postToParent({ type: 'level:home' }); });
+
+  if (!IN_SHELL) {
+    var b = document.createElement('div');
+    b.style.cssText = 'position:fixed;left:0;right:0;top:0;z-index:9999;background:#fff7ed;color:#b45309;font-size:14px;padding:10px 16px;text-align:center;border-bottom:1px solid #fbe6bf;';
+    b.textContent = '⚠ 请从课堂任务单入口进入本关：直接打开本文件不会上报成绩。';
+    document.body.appendChild(b);
+  }
+  refresh3();
+})();
+    </script>
+</body>
+</html>

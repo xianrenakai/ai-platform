@@ -62,6 +62,32 @@ class CourseEvaluation(Base):
     updated_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), onupdate=func.now())
 
 
+class AppSetting(Base):
+    """平台级键值配置（关卡开放、展厅模式等）。"""
+
+    __tablename__ = "app_settings"
+
+    key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    value: Mapped[str] = mapped_column(Text, default="")
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now()
+    )
+
+
+class DecryptionProfile(Base):
+    """数据解密任务单：学生专属题目与解锁进度（成绩不在这里，写在 submissions）。"""
+
+    __tablename__ = "decryption_profiles"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, index=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), unique=True, index=True)
+    quiz: Mapped[str] = mapped_column(Text, default="{}")
+    unlocked: Mapped[int] = mapped_column(Integer, default=1)
+    l4_override: Mapped[Optional[float]] = mapped_column(Float, nullable=True)
+    joined_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+    last_seen: Mapped[datetime] = mapped_column(DateTime, server_default=func.now())
+
+
 class EventLog(Base):
     """行为埋点事件：记录学生在各模块的操作过程（点击、播放、录音、停留、提交等）。"""
 

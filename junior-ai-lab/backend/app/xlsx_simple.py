@@ -9,7 +9,7 @@ from zipfile import ZIP_DEFLATED, ZipFile
 MAIN_NS = "http://schemas.openxmlformats.org/spreadsheetml/2006/main"
 
 
-def create_workbook(rows: list[list[str]]) -> bytes:
+def create_workbook(rows: list[list[str]], sheet_name: str = "学生名单") -> bytes:
     sheet_rows = []
     for row_number, row in enumerate(rows, start=1):
         cells = []
@@ -41,7 +41,7 @@ def create_workbook(rows: list[list[str]]) -> bytes:
 </Relationships>''')
         archive.writestr("xl/workbook.xml", f'''<?xml version="1.0" encoding="UTF-8"?>
 <workbook xmlns="{MAIN_NS}" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">
-<sheets><sheet name="学生名单" sheetId="1" r:id="rId1"/></sheets></workbook>''')
+<sheets><sheet name="{escape(sheet_name)}" sheetId="1" r:id="rId1"/></sheets></workbook>''')
         archive.writestr("xl/_rels/workbook.xml.rels", '''<?xml version="1.0" encoding="UTF-8"?>
 <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
 <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>

@@ -46,17 +46,21 @@ MODULES = [
      "description": "多音字注音、标点断句、韵律调节",    "icon": "🔊", "route_path": "http://localhost:5175"},
     {"module_key": "cnn",         "module_name": "卷积神经网络原理与应用",
      "description": "算术比赛、创建数据集、模型设计与测试","icon": "🧠", "route_path": "http://localhost:5176"},
+    {"module_key": "decryption",  "module_name": "数据加密解密闯关",
+     "description": "课前回顾、替换解密、换位解密、商用密码", "icon": "🔐", "route_path": "http://localhost:5177"},
 ]
 
 PRODUCTION_MODULE_ROUTES = {
     "recognition": "/recognition/",
     "synthesis": "/synthesis/",
     "cnn": "/cnn/",
+    "decryption": "/decryption/",
 }
 DEVELOPMENT_MODULE_ROUTES = {
     "recognition": "http://localhost:5174",
     "synthesis": "http://localhost:5175",
     "cnn": "http://localhost:5176",
+    "decryption": "/decryption/",
 }
 
 RECOGNITION_ACTIVITIES = ["dictation", "tech_exploration", "concept_sorting"]
@@ -275,9 +279,13 @@ def seed_database(db: Session) -> None:
         db.commit()
 
     routes = PRODUCTION_MODULE_ROUTES if os.getenv("APP_ENV", "development").lower() == "production" else DEVELOPMENT_MODULE_ROUTES
-    for module_key, route_path in routes.items():
-        module = db.query(Module).filter(Module.module_key == module_key).first()
-        if module:
+    # 模块表按需补齐：老库升级后新增的模块（如数据加密解密）也能自动出现
+    for mod in MODULES:
+        route_path = routes[mod["module_key"]]
+        module = db.query(Module).filter(Module.module_key == mod["module_key"]).first()
+        if module is None:
+            db.add(Module(**{**mod, "route_path": route_path}))
+        else:
             module.route_path = route_path
     db.commit()
 
@@ -296,13 +304,6 @@ def seed_database(db: Session) -> None:
         db.add(User(username=name, display_name=name,
                     password_hash=hash_password("123456"), plain_password="123456",
                     role="student", class_name="七年级2班"))
-    db.flush()
-
-    for mod in MODULES:
-        row = dict(mod)
-        # 生产环境用站内相对路径，开发环境用 localhost（routes 已在函数上方按环境选定）
-        row["route_path"] = routes[mod["module_key"]]
-        db.add(Module(**row))
     db.flush()
 
     students = db.query(User).filter(User.role == "student").all()

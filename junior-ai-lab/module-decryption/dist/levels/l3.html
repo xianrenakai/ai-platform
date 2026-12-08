@@ -1,0 +1,600 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>换位解密 · 数据解密</title>
+<link rel="stylesheet" href="shell.css">
+<script src="board.js" defer></script>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Segoe UI', 'Microsoft YaHei', sans-serif; }
+  body { background: #f5f8ff; color: #1f2937; line-height: 1.65; padding: 0; min-height: 100vh; }
+  .container { max-width: 1100px; margin: 0 auto; padding: 22px 24px; background: #fff; border-radius: 16px; box-shadow: 0 10px 30px rgba(0, 60, 150, .08); }
+  .header { display: flex; align-items: center; flex-wrap: wrap; gap: 6px 10px; padding-bottom: 10px; border-bottom: 1px solid #e3ecfa; margin-bottom: 12px; text-align: left; }
+  .level-badge { display: inline-block; background: #eaf2ff; color: #0066cc; border: 1px solid #cbdfff; font-size: 12px; font-weight: 700; letter-spacing: .5px; padding: 2px 10px; border-radius: 999px; }
+  h1 { font-size: 17px; color: #0b3a66; }
+  .subtitle { display: none; }
+  .rule-bar { display: flex; flex-wrap: wrap; gap: 6px; margin-left: auto; }
+  .rule-chip { background: #f4f8ff; border: 1px solid #d6e6ff; color: #336699; font-size: 10.5px; padding: 2px 8px; border-radius: 999px; line-height: 1.5; }
+  .rule-chip strong { color: #cc1631; }
+
+  /* ---------- 演示舞台（大屏版） ---------- */
+  .demoWrap { background: #fff; border: 1.5px solid #d6e8ff; border-radius: 16px; padding: 14px 18px 12px; margin-bottom: 12px; box-shadow: 0 8px 22px rgba(0, 70, 170, .06); }
+  .demoTop { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 8px; }
+  .demoTop label { font-size: 13px; color: #475467; font-weight: 700; }
+  .demoInput { height: 40px; padding: 0 12px; border: 1.5px solid #cbdfff; border-radius: 10px; font-size: 17px; font-weight: 700; letter-spacing: 3px; text-transform: uppercase; width: 230px; font-family: 'Courier New', monospace; color: #1e3a8a; }
+  .demoInput:focus { outline: none; border-color: #2f6fed; box-shadow: 0 0 0 3px rgba(47,111,237,.12); }
+  .colBtns { display: flex; gap: 6px; }
+  .colBtn { width: 40px; height: 40px; border-radius: 10px; background: #eef4ff; color: #23406b; font-weight: 800; font-size: 15px; border: 1.5px solid #d6e4ff; transition: .15s; }
+  .colBtn:hover { background: #e3edff; }
+  .colBtn.on { background: #2f6fed; color: #fff; border-color: #2f6fed; box-shadow: 0 4px 10px rgba(47,111,237,.3); }
+  .demoKey { font-size: 13px; font-weight: 700; color: #475467; }
+  .demoKey b { color: #2f6fed; font-size: 16px; }
+
+  .stage { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 20px; align-items: start; margin-top: 12px; }
+  .gridSide { display: flex; flex-direction: column; gap: 6px; }
+  .colHeads { display: grid; gap: 6px; }
+  .colHead { height: 22px; display: flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 800; color: #94a3b8; background: #f4f8ff; border-radius: 6px; transition: .18s; }
+  .colHead.on { background: #ffd166; color: #92400e; transform: scale(1.06); }
+  .gridBox { display: grid; gap: 6px; }
+  .cell { width: 44px; height: 44px; border-radius: 8px; display: flex; align-items: center; justify-content: center; font-family: 'Courier New', monospace; font-weight: 800; font-size: 21px; background: #eaf1ff; color: #1e3a8a; border: 1.5px solid #cfdffb; transition: background .2s, box-shadow .2s, border-color .2s; }
+  .cell.empty { background: #fff; color: #cbd5e1; border-style: dashed; }
+  .cell.lit { background: #fff2cc; border-color: #f3c969; }
+  .cell.reading { background: #ffd166; border-color: #f59e0b; box-shadow: 0 8px 18px rgba(245,158,11,.4); }
+  .stepHint { font-size: 12px; color: #7c93b1; line-height: 1.6; max-width: 260px; }
+  .stepHint b { color: #b45309; }
+
+  .readSide { display: flex; flex-direction: column; gap: 8px; }
+  .rk { font-size: 13px; font-weight: 800; color: #0b3a66; }
+  .cipherBig { min-height: 62px; display: flex; align-items: center; flex-wrap: wrap; gap: 3px; padding: 8px 12px; background: #fffaf3; border: 1.5px dashed #f3d9a8; border-radius: 12px; font-family: 'Courier New', monospace; font-weight: 800; font-size: 28px; letter-spacing: 2px; color: #b42318; }
+  .cipherBig .ph { font-size: 12.5px; color: #b9c3d6; font-family: 'Microsoft YaHei', sans-serif; letter-spacing: 0; font-weight: 600; }
+  .cl { display: inline-block; min-width: 18px; text-align: center; transition: color .18s; }
+  .cl.ghost { color: #dfe6f2; }
+  .cl.show { color: #b42318; animation: pop .22s ease-out; }
+  @keyframes pop { 0% { transform: scale(.35); opacity: 0 } 100% { transform: scale(1); opacity: 1 } }
+  .readNow { font-size: 12.5px; color: #475467; min-height: 20px; }
+  .readNow b { color: #b45309; }
+  .playBtn { align-self: flex-start; height: 38px; padding: 0 18px; border-radius: 10px; background: #2f6fed; color: #fff; font-weight: 800; font-size: 13.5px; border: none; box-shadow: 0 6px 14px rgba(47,111,237,.28); }
+  .playBtn:hover { filter: brightness(1.06); }
+  .rulesLine { margin-top: 10px; padding-top: 10px; border-top: 1px dashed #e3ecfa; font-size: 12px; color: #475467; line-height: 1.75; }
+  .rulesLine .hl { color: #b42318; font-weight: 700; }
+
+  .quizGrid { display: grid; grid-template-columns: 1fr; gap: 14px; }
+  /* 换位解密：字母卡片拖拽 */
+  .cardsPool { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0; padding: 10px; background: #fffaf3; border: 1.5px dashed #f3d9a8; border-radius: 12px; min-height: 48px; }
+  .letter-card { width: 42px; height: 42px; border-radius: 9px; background: #2f6fed; color: #fff; font-family: 'Courier New', monospace; font-weight: 800; font-size: 20px; display: flex; align-items: center; justify-content: center; cursor: grab; box-shadow: 0 3px 8px rgba(47,111,237,.28); user-select: none; }
+  .letter-card.sel { outline: 3px solid #ffb020; }
+  .letter-card.dragging { opacity: .4; }
+  .dragGrid { display: grid; gap: 6px; margin: 10px 0; }
+  .dragCell { width: 48px; height: 48px; border-radius: 9px; background: #eaf1ff; border: 1.5px dashed #cfdffb; display: flex; align-items: center; justify-content: center; }
+  .dragCell.filled { background: #cfe0ff; border: 2px solid #2f6fed; border-style: solid; }
+  .dragCell.over { background: #dbeafe; border-color: #2f6fed; }
+  .ansRow { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+  .ansRow label { font-size: 13px; font-weight: 700; color: #2c5282; flex: 0 0 64px; }
+  .qCols { display: flex; align-items: center; gap: 6px; margin: 6px 0; flex-wrap: wrap; }
+  .question-card { background: #f8fbff; border: 1.5px solid #dcebff; border-radius: 12px; padding: 10px 12px; }
+  .question-head { display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .question-number { width: 22px; height: 22px; border-radius: 50%; background: #2f6fed; color: #fff; font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex: 0 0 22px; }
+  .question-text { font-size: 13px; font-weight: 700; color: #0b3a66; flex: 1; }
+  .question-points { font-size: 11px; font-weight: 800; color: #b45309; background: #fff7e6; border: 1px solid #ffe0a3; border-radius: 999px; padding: 1px 8px; }
+  .qLine { font-size: 12.5px; color: #334155; margin-bottom: 6px; }
+  .qLine code { font-family: 'Courier New', monospace; font-size: 14px; font-weight: 800; color: #1e3a8a; letter-spacing: 1.5px; }
+  .ansRow { display: flex; align-items: center; gap: 8px; }
+  .ansInput { flex: 1; height: 32px; padding: 0 10px; border: 1.5px solid #cbdfff; border-radius: 8px; font-family: 'Courier New', monospace; font-size: 14px; letter-spacing: 2px; text-transform: uppercase; background: #fff; }
+  .ansInput:focus { outline: none; border-color: #2f6fed; }
+  .mark { width: 22px; text-align: center; font-weight: 800; font-size: 15px; }
+  .mark.ok { color: #16a34a; }
+  .mark.bad { color: #dc2626; }
+
+  .submitArea { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 12px; }
+  .submit-btn { height: 38px; padding: 0 26px; border-radius: 10px; background: linear-gradient(135deg, #22c55e, #16a34a); color: #fff; font-size: 14.5px; font-weight: 800; border: none; box-shadow: 0 6px 14px rgba(22, 163, 74, .25); }
+  .submit-btn:hover { filter: brightness(1.05); }
+  .submit-hint { font-size: 11.5px; color: #7c93b1; }
+  .scoreLine { font-size: 12.5px; color: #475467; }
+  .scoreLine b { color: #0b3a66; font-size: 15px; }
+
+  .final-box { display: none; text-align: center; background: #fff; border: 2px solid #d6e4ff; border-radius: 14px; padding: 20px; margin-top: 14px; }
+  .final-title { font-size: 18px; color: #0b3a66; font-weight: 800; margin-bottom: 4px; }
+  .final-desc { font-size: 13px; color: #475467; margin-bottom: 10px; }
+  .final-score { font-size: 34px; font-weight: 800; color: #b42318; }
+  .final-actions { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 12px; }
+  .level-btn { height: 36px; padding: 0 16px; border-radius: 9px; font-size: 13.5px; font-weight: 700; border: 1px solid #d6e4ff; background: #fff; color: #23406b; }
+  .level-btn.go { background: #2f6fed; color: #fff; border-color: #2f6fed; }
+  .reviewGrid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 8px; }
+  .reviewItem { background: #f8fbff; border: 1px solid #e3ecfa; border-radius: 10px; padding: 8px 10px; font-size: 12px; color: #334155; }
+  .reviewItem b { color: #0b3a66; }
+  .toast { position: fixed; left: 50%; bottom: 22px; transform: translate(-50%, 20px); background: #0f172a; color: #fff; font-size: 12.5px; padding: 8px 16px; border-radius: 999px; opacity: 0; pointer-events: none; transition: all .22s; z-index: 1200; }
+  .toast.show { opacity: 1; transform: translate(-50%, 0); }
+  .footer { display: none; }
+  .shellTip { display: none; }
+
+  /* ---------- 字号整体放大 ---------- */
+  h1 { font-size: 20px; }
+  .level-badge { font-size: 13px; }
+  .rule-chip { font-size: 12px; }
+  .demoTop label { font-size: 15px; }
+  .demoInput { height: 44px; width: 260px; font-size: 19px; }
+  .colBtn { width: 44px; height: 44px; font-size: 17px; }
+  .colHead { height: 26px; font-size: 13px; }
+  .cell { width: 50px; height: 50px; font-size: 24px; }
+  .stepHint { font-size: 14px; max-width: 300px; }
+  .rk { font-size: 15px; }
+  .cipherBig { font-size: 32px; min-height: 70px; }
+  .cipherBig .ph { font-size: 14px; }
+  .readNow { font-size: 14px; }
+  .playBtn { height: 42px; font-size: 15px; }
+  .rulesLine { font-size: 14px; }
+  .question-number { width: 24px; height: 24px; font-size: 13px; flex: 0 0 24px; }
+  .question-text { font-size: 15px; }
+  .question-points { font-size: 13px; }
+  .qLine { font-size: 14.5px; }
+  .qLine code { font-size: 16px; }
+  .ansInput { height: 38px; font-size: 16px; }
+  .mark { width: 26px; font-size: 18px; }
+  .submit-btn { height: 42px; font-size: 16px; }
+  .submit-hint { font-size: 13px; }
+  .scoreLine { font-size: 14px; }
+  .scoreLine b { font-size: 17px; }
+  .reviewItem { font-size: 13.5px; }
+  .final-desc { font-size: 14px; }
+</style>
+</head>
+<body class="lv3">
+<div class="container">
+  <div class="header">
+    <span class="level-badge">第 3 关 · 换位解密</span>
+    <h1>换位解密活动</h1>
+    <div class="rule-bar">
+      <span class="rule-chip">每题 <strong>6</strong> 分，共 <strong>18</strong> 分</span>
+      <span class="rule-chip">先看清换位规则，再把密文还原成明文</span>
+      <span class="rule-chip">不足一格的位置留空，读出时跳过</span>
+    </div>
+  </div>
+
+  <div class="demoWrap">
+    <h2 style="font-size:17px;color:#0b3a66;display:flex;align-items:center;gap:8px;">🔁 换位解密演示 <span style="font-size:13px;font-weight:600;color:#7c93b1;">字母位置换，字母本身不变</span></h2>
+    <div class="demoTop">
+      <label>密文</label>
+      <input class="demoInput" id="demoText" maxlength="24" value="WHEUNA">
+      <label>密钥（列数）</label>
+      <div class="colBtns" id="colBtns">
+        <button class="colBtn" data-c="2">2</button>
+        <button class="colBtn on" data-c="3">3</button>
+        <button class="colBtn" data-c="4">4</button>
+        <button class="colBtn" data-c="5">5</button>
+      </div>
+      <span class="demoKey">当前密钥：<b id="demoKeyVal">3</b></span>
+    </div>
+    <div class="stage">
+      <div class="gridSide">
+        <div class="colHeads" id="demoColHeads"></div>
+        <div class="gridBox" id="demoGrid"></div>
+        <div class="stepHint" id="stepHint">① 按列填入：从上往下，一列写满再写下一列</div>
+      </div>
+      <div class="readSide">
+        <div class="rk">② 按行读出 → 明文</div>
+        <div class="cipherBig" id="demoCipher"><span class="ph">点下面「按行读一遍」，看明文是怎么一个字母一个字母读出来的</span></div>
+        <div class="readNow" id="readNow">—</div>
+        <button class="playBtn" id="playBtn">▶ 按行读一遍</button>
+      </div>
+    </div>
+    <div class="rulesLine">
+      1. 把密文按<b>列</b>依次填进 k 列的表格里（每格一个字母，从上往下填）。 2. 再从<b>上到下、一行一行</b>从左往右读，得到的就是明文。
+      3. <span class="hl">凯撒加密</span>改的是字母本身（A→D），<span class="hl">换位加密</span>只改字母的顺序，字母还是原来那些。
+    </div>
+  </div>
+
+  <div id="quizArea">
+    <div class="quizGrid" id="quizGrid"></div>
+    <div class="submitArea">
+      <span class="scoreLine">已填 <b id="curScore">0</b> / 3 题（提交后才判分）</span>
+      <button class="submit-btn" id="submitBtn">提交并计分</button>
+      <span class="submit-hint">不必全填也能交，提交时才判对错；答错不扣分</span>
+    </div>
+  </div>
+
+  <div class="final-box" id="finalBox">
+    <h2 class="final-title">第 3 关完成！</h2>
+    <p class="final-desc">成绩已自动上报，右侧排行榜会实时更新。老师也可以在这里核对你的逐题答案。</p>
+    <div>本关得分 <span class="final-score" id="finalScore">0</span> <span style="font-size:13px;color:#7c93b1">/ 18</span></div>
+    <div class="reviewGrid" id="reviewGrid"></div>
+    <div class="final-actions">
+      <button class="level-btn" id="againBtn">重新挑战</button>
+      <button class="level-btn" id="homeBtn2">回到任务单</button>
+      <button class="level-btn go" id="nextBtn">进入第 4 关 →</button>
+    </div>
+  </div>
+
+  <div class="footer"><p>信息科技 | 数据解密</p></div>
+</div>
+<div class="toast" id="toast">已复制</div>
+
+<script>
+(function () {
+  'use strict';
+  var LEVEL_START_AT = Date.now();
+  var postToParent = function (msg) {
+    try {
+      if (window.parent && window.parent !== window) { window.parent.postMessage(msg, '*'); return true; }
+    } catch (e) {}
+    return false;
+  };
+  var IN_CLASS_SHELL = (function () { try { return window.parent && window.parent !== window; } catch (e) { return false; } })();
+  var sid = '';
+  try { sid = new URLSearchParams(location.search).get('sid') || ''; } catch (e) { sid = ''; }
+
+  function norm(v) { return String(v || '').toUpperCase().replace(/[^A-Z]/g, ''); }
+  function esc(s) {
+    return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  /* ================= 上方：换位解密演示舞台（教学演示，保留） ================= */
+  function transpose(text, cols) {
+    var s = norm(text);
+    if (!s) return { plain: '', cells: [], rows: 0 };
+    var rows = Math.ceil(s.length / cols);
+    var cells = [];
+    for (var r = 0; r < rows; r++) {
+      var line = [];
+      for (var c = 0; c < cols; c++) line.push('');
+      cells.push(line);
+    }
+    var i = 0;
+    for (var c2 = 0; c2 < cols; c2++) {
+      for (var r2 = 0; r2 < rows; r2++) {
+        if (r2 * cols + c2 < s.length) { cells[r2][c2] = s[i]; i += 1; }
+      }
+    }
+    var plain = '';
+    for (var r3 = 0; r3 < rows; r3++) {
+      for (var c3 = 0; c3 < cols; c3++) {
+        if (cells[r3][c3]) plain += cells[r3][c3];
+      }
+    }
+    return { plain: plain, cells: cells, rows: rows };
+  }
+
+  var demoText = document.getElementById('demoText');
+  var demoGrid = document.getElementById('demoGrid');
+  var demoColHeads = document.getElementById('demoColHeads');
+  var demoCipher = document.getElementById('demoCipher');
+  var readNow = document.getElementById('readNow');
+  var stepHint = document.getElementById('stepHint');
+  var playBtn = document.getElementById('playBtn');
+  var demoCols = 3;
+  var playToken = 0;
+
+  function sleep(ms) { return new Promise(function (resolve) { setTimeout(resolve, ms); }); }
+
+  function buildDemo(animate) {
+    var res = transpose(demoText.value, demoCols);
+    var oldRects = [];
+    if (animate) {
+      Array.prototype.forEach.call(demoGrid.querySelectorAll('.cell'), function (el) {
+        oldRects.push(el.getBoundingClientRect());
+      });
+    }
+    demoGrid.style.gridTemplateColumns = 'repeat(' + demoCols + ', 50px)';
+    demoColHeads.style.gridTemplateColumns = 'repeat(' + demoCols + ', 50px)';
+    var heads = '';
+    for (var c = 0; c < demoCols; c++) heads += '<div class="colHead" data-c="' + c + '">第 ' + (c + 1) + ' 列</div>';
+    demoColHeads.innerHTML = heads;
+    var html = '';
+    res.cells.forEach(function (row, r) {
+      row.forEach(function (ch, c) {
+        html += '<div class="cell' + (ch ? '' : ' empty') + '" data-r="' + r + '" data-c="' + c + '">' + (ch || '·') + '</div>';
+      });
+    });
+    demoGrid.innerHTML = html;
+    if (animate && oldRects.length) {
+      Array.prototype.forEach.call(demoGrid.querySelectorAll('.cell'), function (el, i) {
+        var r0 = oldRects[i];
+        if (!r0) return;
+        var r1 = el.getBoundingClientRect();
+        var dx = r0.left - r1.left, dy = r0.top - r1.top;
+        if (!dx && !dy) return;
+        el.style.transition = 'none';
+        el.style.transform = 'translate(' + dx + 'px,' + dy + 'px)';
+        el.style.zIndex = '5';
+        requestAnimationFrame(function () {
+          requestAnimationFrame(function () {
+            el.style.transition = 'transform .5s cubic-bezier(.2,.85,.25,1)';
+            el.style.transform = 'translate(0,0)';
+            setTimeout(function () { el.style.transition = ''; el.style.zIndex = ''; }, 560);
+          });
+        });
+      });
+    }
+    resetCipher(res);
+    stepHint.innerHTML = '① 按列填入：从上往下，一列写满再写下一列（共 ' + demoCols + ' 列）';
+    readNow.textContent = '—';
+  }
+
+  function resetCipher(res) {
+    playToken += 1;
+    if (!res.plain) { demoCipher.innerHTML = '<span class="ph">先在上面输入几个字母</span>'; return; }
+    demoCipher.innerHTML = res.plain.split('').map(function () { return '<span class="cl ghost">·</span>'; }).join('');
+  }
+
+  function playRead() {
+    var res = transpose(demoText.value, demoCols);
+    if (!res.plain) { resetCipher(res); return; }
+    playToken += 1;
+    var token = playToken;
+    resetCipherKeepToken(res, token);
+    var letters = demoCipher.querySelectorAll('.cl');
+    var idx = 0;
+    (async function () {
+      for (var r = 0; r < res.rows; r++) {
+        if (token !== playToken) return;
+        var cells = demoGrid.querySelectorAll('.cell[data-r="' + r + '"]');
+        Array.prototype.forEach.call(cells, function (el) { el.classList.add('lit'); });
+        readNow.innerHTML = '正在读 <b>第 ' + (r + 1) + ' 行</b>：从左往右';
+        stepHint.innerHTML = '② 按行读出：现在读 <b>第 ' + (r + 1) + ' 行</b>，从左往右，读到谁明文里就写谁';
+        await sleep(430);
+        for (var c = 0; c < demoCols; c++) {
+          if (token !== playToken) return;
+          var ch = res.cells[r][c];
+          var cellEl = demoGrid.querySelector('.cell[data-r="' + r + '"][data-c="' + c + '"]');
+          if (ch) {
+            if (letters[idx]) {
+              letters[idx].classList.remove('ghost');
+              letters[idx].classList.add('show');
+              letters[idx].textContent = ch;
+            }
+            if (cellEl) {
+              cellEl.classList.add('reading');
+              (function (el) { setTimeout(function () { el.classList.remove('reading'); }, 280); })(cellEl);
+            }
+            idx += 1;
+            await sleep(170);
+          }
+        }
+        Array.prototype.forEach.call(cells, function (el) { el.classList.remove('lit'); });
+        await sleep(150);
+      }
+      if (token !== playToken) return;
+      readNow.innerHTML = '读完了：明文 = <b>' + res.plain + '</b>';
+      stepHint.innerHTML = '③ 读出来的就是<b>明文</b>：字母还是原来那些，只是把顺序还原了';
+    })();
+  }
+
+  function resetCipherKeepToken(res, token) {
+    demoCipher.innerHTML = res.plain.split('').map(function () { return '<span class="cl ghost">·</span>'; }).join('');
+  }
+
+  demoText.addEventListener('input', function () { buildDemo(false); });
+  Array.prototype.forEach.call(document.getElementById('colBtns').querySelectorAll('.colBtn'), function (b) {
+    b.addEventListener('click', function () {
+    Array.prototype.forEach.call(document.getElementById('colBtns').querySelectorAll('.colBtn'), function (x) { x.classList.remove('on'); });
+      b.classList.add('on');
+      demoCols = Number(b.getAttribute('data-c'));
+      var kv = document.getElementById('demoKeyVal');
+      if (kv) kv.textContent = demoCols;
+      buildDemo(true);
+      setTimeout(playRead, 520);
+    });
+  });
+  playBtn.addEventListener('click', playRead);
+  buildDemo(false);
+
+  /* ================= 下方：换位解密练习（卡片拖拽） ================= */
+  var PER = 6;
+  var quiz = [];            // [{ cipher, cards:[{id,ch}], placed:{cellKey:cardId}, cols }]
+  var quizGrid = document.getElementById('quizGrid');
+  var selectedCard = null;  // 点选兜底：当前选中卡片 id
+  var dragCardId = null;
+
+  function cardById(q, cardId) {
+    for (var i = 0; i < q.cards.length; i++) if (q.cards[i].id === cardId) return q.cards[i];
+    return null;
+  }
+  function cellKey(r, c) { return r + '-' + c; }
+
+
+  function renderQuestion(q, qi) {
+    var id = qi + 1;
+    var rows = Math.ceil(q.cards.length / q.cols) + 2; // 多预留两行空格，学生可自由摆放到格子里
+
+    // 卡片池：尚未放入格子的卡片
+    var placedIds = {};
+    Object.keys(q.placed).forEach(function (k) { placedIds[q.placed[k]] = true; });
+    var poolCards = q.cards.filter(function (card) { return !placedIds[card.id]; });
+
+    var gridHtml = '';
+    for (var r = 0; r < rows; r++) {
+      for (var c = 0; c < q.cols; c++) {
+        var key = cellKey(r, c);
+        var cid = q.placed[key];
+        var inner = '';
+        if (cid) {
+          var card = cardById(q, cid);
+          if (card) inner = '<div class="letter-card" draggable="true" data-card="' + card.id + '">' + card.ch + '</div>';
+        }
+        gridHtml += '<div class="dragCell' + (cid ? ' filled' : '') + '" data-q="' + id + '" data-cell="' + key + '">' + inner + '</div>';
+      }
+    }
+
+    // 题目卡片由 renderAll 统一拼接；这里只返回单题 HTML，不要清空容器
+    return '<div class="question-card" id="q' + id + '">' +
+      '<div class="question-head">' +
+        '<div class="question-number">' + id + '</div>' +
+        '<div class="question-text">把下面的密文还原成明文</div>' +
+        '<div class="question-points">' + PER + ' 分</div>' +
+      '</div>' +
+      '<div class="qLine">密文 <code>' + esc(q.cipher) + '</code> ・ 密钥（列数）：<b>' + q.cols + '</b>（列数已固定，把卡片拖进下方格子自行排列）</div>' +
+      '<div class="cardsPool" id="pool' + id + '">' +
+        poolCards.map(function (card) {
+          return '<div class="letter-card" draggable="true" data-card="' + card.id + '">' + card.ch + '</div>';
+        }).join('') +
+      '</div>' +
+      '<div class="dragGrid" id="grid' + id + '" style="grid-template-columns:repeat(' + q.cols + ',48px);">' + gridHtml + '</div>' +
+      '<div class="ansRow"><label>最终答案：</label><input class="ansInput" id="ans' + id + '" maxlength="12" placeholder="把还原出的明文填在这里" autocomplete="off"></div>' +
+    '</div>';
+  }
+
+  function renderAll() {
+    quizGrid.innerHTML = quiz.map(function (q, i) { return renderQuestion(q, i); }).join('');
+    refreshFilled();
+  }
+
+  function refreshFilled() {
+    var filled = 0;
+    quiz.forEach(function (q, i) {
+      var inp = document.getElementById('ans' + (i + 1));
+      if (inp && inp.value.trim()) filled++;
+    });
+    document.getElementById('curScore').textContent = filled;
+  }
+
+  function placeCard(q, cardId, cell) {
+    // 移出原位置
+    Object.keys(q.placed).forEach(function (k) { if (q.placed[k] === cardId) delete q.placed[k]; });
+    if (cell) {
+      // 目标格已有卡片 → 旧卡片回池
+      var oldId = q.placed[cell];
+      if (oldId && oldId !== cardId) delete q.placed[cell];
+      q.placed[cell] = cardId;
+    }
+  }
+
+  function reloadQuestion(q, qi) {
+    var id = qi + 1;
+    var wrap = document.getElementById('q' + id);
+    if (!wrap) return;
+    wrap.outerHTML = renderQuestion(q, qi);
+    refreshFilled();
+  }
+
+  // 事件委托：点选兜底：点卡片选中，再点格子放置
+  quizGrid.addEventListener('click', function (e) {
+    var cardEl = e.target.closest('.letter-card');
+    var cellEl = e.target.closest('.dragCell');
+    if (cardEl) {
+      var cid = cardEl.getAttribute('data-card');
+      selectedCard = (selectedCard === cid) ? null : cid;
+      Array.prototype.forEach.call(quizGrid.querySelectorAll('.letter-card'), function (x) { x.classList.remove('sel'); });
+      if (selectedCard) cardEl.classList.add('sel');
+      return;
+    }
+    if (cellEl && selectedCard) {
+      var qi2 = Number(cellEl.getAttribute('data-q')) - 1;
+      var q2 = quiz[qi2];
+      if (q2) {
+        placeCard(q2, selectedCard, cellEl.getAttribute('data-cell'));
+        selectedCard = null;
+        reloadQuestion(q2, qi2);
+      }
+    }
+  });
+
+  // 拖拽
+  quizGrid.addEventListener('dragstart', function (e) {
+    var cardEl = e.target.closest('.letter-card');
+    if (!cardEl) return;
+    dragCardId = cardEl.getAttribute('data-card');
+    cardEl.classList.add('dragging');
+    if (e.dataTransfer) { e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', dragCardId); } catch (err) {} }
+  });
+  quizGrid.addEventListener('dragend', function (e) {
+    var cardEl = e.target.closest('.letter-card');
+    if (cardEl) cardEl.classList.remove('dragging');
+    dragCardId = null;
+    Array.prototype.forEach.call(quizGrid.querySelectorAll('.dragCell.over'), function (x) { x.classList.remove('over'); });
+  });
+  quizGrid.addEventListener('dragover', function (e) {
+    var cellEl = e.target.closest('.dragCell');
+    if (cellEl) { e.preventDefault(); e.dataTransfer.dropEffect = 'move'; cellEl.classList.add('over'); }
+  });
+  quizGrid.addEventListener('dragleave', function (e) {
+    var cellEl = e.target.closest('.dragCell');
+    if (cellEl) cellEl.classList.remove('over');
+  });
+  quizGrid.addEventListener('drop', function (e) {
+    e.preventDefault();
+    var cellEl = e.target.closest('.dragCell');
+    var poolEl = e.target.closest('.cardsPool');
+    if (!dragCardId) return;
+    if (cellEl) {
+      var qi = Number(cellEl.getAttribute('data-q')) - 1;
+      var q = quiz[qi];
+      if (q) { placeCard(q, dragCardId, cellEl.getAttribute('data-cell')); reloadQuestion(q, qi); }
+    } else if (poolEl) {
+      var qi2 = Number(poolEl.id.replace('pool', '')) - 1;
+      var q2 = quiz[qi2];
+      if (q2) { placeCard(q2, dragCardId, null); reloadQuestion(q2, qi2); }
+    }
+  });
+
+  function loadQuiz() {
+    // 纯离线：题目已内置，直接渲染
+    buildFallback();
+    renderAll();
+  }
+
+  function buildFallback() {
+    // 内置题库（纯离线）：plain 用于本地判分，cipher/cols 用于展示
+    var fallback = [
+      { plain: 'FOLLOW',  cipher: 'FLOOLW', cols: 3 },
+      { plain: 'SECRET',  cipher: 'SEETCR', cols: 4 },
+      { plain: 'BACKUP',  cipher: 'BPACKU', cols: 5 }
+    ];
+    quiz = fallback.map(function (q) {
+      var cards = q.cipher.split('').map(function (ch, i) { return { id: 'c' + i + '_' + ch, ch: ch }; });
+      return { plain: q.plain, cipher: q.cipher, cards: cards, placed: {}, cols: q.cols };
+    });
+  }
+
+  /* ---------- 提交 ---------- */
+  document.getElementById('submitBtn').addEventListener('click', function () {
+    var answers = {};
+    var blank = 0;
+    quiz.forEach(function (q, i) {
+      var id = String(i + 1);
+      var inp = document.getElementById('ans' + id);
+      var plain = inp ? inp.value.trim() : '';
+      answers[id] = plain;
+      if (!plain) blank++;
+    });
+    if (blank > 0 && !confirm('还有 ' + blank + ' 题没填最终答案，未填的题按 0 分算，确定现在提交吗？')) return;
+
+    function showResult(score, extra) {
+      var per = (extra && extra.perQuestion) || {};
+      var tokens = '';
+      quiz.forEach(function (q, i) {
+        var id = String(i + 1);
+        var sc = Number(per[id] || 0);
+        var v = answers[id] || '（未排）';
+        tokens += '<div class="reviewItem">第 ' + (i + 1) + ' 题：你的答案 <b>' + esc(v) + '</b> · ' +
+          (sc ? '<span style="color:#16a34a">✓ 得 ' + sc + ' 分</span>' : '<span style="color:#dc2626">✗ 0 分</span>') + '</div>';
+      });
+      document.getElementById('finalScore').textContent = (score != null && isFinite(score)) ? score : 0;
+      document.getElementById('reviewGrid').innerHTML = tokens;
+      document.getElementById('quizArea').style.display = 'none';
+      document.getElementById('finalBox').style.display = 'block';
+    }
+
+    // 本地判分（纯离线）
+    var per = {}, total = 0;
+    quiz.forEach(function (q, i) {
+      var id = String(i + 1);
+      var ok = norm(answers[id]) === norm(q.plain);
+      per[id] = ok ? PER : 0;
+      total += per[id];
+    });
+    var extra = { perQuestion: per, answers: answers, total: total };
+    showResult(total, extra);
+    postToParent({ type: 'l3:done', level: 3, score: total, timeMs: Date.now() - LEVEL_START_AT, extra: extra });
+  });
+
+  document.getElementById('againBtn').addEventListener('click', function () { location.reload(); });
+  document.getElementById('homeBtn2').addEventListener('click', function () { postToParent({ type: 'level:home' }); });
+  document.getElementById('nextBtn').addEventListener('click', function () { postToParent({ type: 'l3:next' }); });
+
+  loadQuiz();
+})();
+</script>
+</body>
+</html>

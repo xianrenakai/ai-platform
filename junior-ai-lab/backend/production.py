@@ -1,4 +1,5 @@
 import os
+import re
 from pathlib import Path
 
 from starlette.exceptions import HTTPException
@@ -15,20 +16,29 @@ FRONTENDS = {
     "/recognition": ROOT / "module-recognition" / "dist-production",
     "/synthesis": ROOT / "module-synthesis" / "dist-production",
     "/cnn": ROOT.parent / "net_web" / "dist",
+    "/decryption": ROOT / "module-decryption" / "dist",
 }
 PORTAL_DIST = ROOT / "portal" / "dist-production"
+DOWNLOADS = ROOT / "downloads"
 
 
 class SPAStaticFiles(StaticFiles):
     @staticmethod
-    def _apply_cache_header(response):
+    def _apply_cache_header(response, path: str = ""):
         # HTML 入口每次都要校验，避免用户拿到旧版 JS/CSS 引用；
-        # 其余静态资源（/assets/* 文件名带内容 hash）可长缓存并允许不可变复用。
+        # 只有 assets/ 下文件名带内容 hash 的资源才可长缓存，
+        # 其余（decryption 的手写 js/css 等）一律回源校验，防止改版后拿不到新版。
+        normalized = path.lstrip("/")
+        hashed_asset = bool(
+            re.search(r"assets/.+-[A-Za-z0-9_-]{8,}\.(js|css|woff2?|png|jpe?g|svg|webp)$", normalized)
+        )
         content_type = response.headers.get("content-type", "")
         if "text/html" in content_type:
             response.headers["Cache-Control"] = "no-cache"
-        else:
+        elif hashed_asset:
             response.headers["Cache-Control"] = "public, max-age=31536000, immutable"
+        else:
+            response.headers["Cache-Control"] = "no-cache"
         return response
 
     async def get_response(self, path, scope):
@@ -41,15 +51,18 @@ class SPAStaticFiles(StaticFiles):
         if (response is None or response.status_code == 404) and (self.directory is not None):
             index = Path(self.directory) / "index.html"
             if index.exists():
-                return self._apply_cache_header(FileResponse(index))
+                return self._apply_cache_header(FileResponse(index), path)
         if response is None:
             raise HTTPException(status_code=404)
-        return self._apply_cache_header(response)
+        return self._apply_cache_header(response, path)
 
 
-missing = [str(path) for path in [*FRONTENDS.values(), PORTAL_DIST] if not path.exists()]
+missing = [str(path) for path in [*FRONTENDS.values(), PORTAL_DIST, DOWNLOADS] if not path.exists()]
 if missing:
     raise RuntimeError("前端尚未构建，请先运行 BuildAIPlatform.bat。缺少：" + ", ".join(missing))
+
+# 便携包下载：普通静态目录，不做 SPA 回退，避免错误的文件名返回 index.html
+app.mount("/downloads", StaticFiles(directory=str(DOWNLOADS)), name="downloads")
 
 for route, directory in FRONTENDS.items():
     app.mount(route, SPAStaticFiles(directory=str(directory), html=True), name=route.strip("/"))
