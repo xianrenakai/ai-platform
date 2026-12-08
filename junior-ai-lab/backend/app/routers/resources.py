@@ -8,9 +8,11 @@
 """
 
 import json
+from datetime import datetime
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi.responses import Response
 from pydantic import BaseModel, Field
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -150,6 +152,10 @@ class ResourceUpdate(BaseModel):
     status: Optional[str] = None
 
 
+class ImportBody(BaseModel):
+    items: list[ResourceBody]
+
+
 def _require_editor(user: Optional[User]) -> User:
     if user is None:
         raise HTTPException(status_code=401, detail="请先登录")
@@ -278,6 +284,92 @@ def create_resource(
     db.commit()
     db.refresh(row)
     return {"ok": True, "item": _row_dict(row)}
+
+
+@router.get("/export")
+def export_resources(
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """导出全部资源为 JSON 备份（免费实例没有持久盘，重部署前先备份）。"""
+    _require_editor(current_user)
+    rows = db.query(LessonResource).order_by(LessonResource.id).all()
+    payload = {
+        "textbook": TEXTBOOK,
+        "exportedAt": datetime.now().isoformat(timespec="seconds"),
+        "count": len(rows),
+        "items": [
+            {
+                "grade": r.grade,
+                "volume": r.volume,
+                "lesson_no": r.lesson_no,
+                "resource_type": r.resource_type,
+                "title": r.title,
+                "url": r.url,
+                "description": r.description,
+                "status": r.status,
+            }
+            for r in rows
+        ],
+    }
+    body = json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+    return Response(
+        content=body,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="resources-backup.json"'},
+    )
+
+
+@router.post("/import")
+def import_resources(
+    body: ImportBody,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """按「年级+册+课次+标题」去重导入，已存在则更新，避免重复堆叠。"""
+    user = _require_editor(current_user)
+    created = updated = skipped = 0
+    for item in body.items:
+        meta = LESSON_INDEX.get(lesson_key(item.grade, item.volume, item.lesson_no))
+        if meta is None or not item.title.strip():
+            skipped += 1
+            continue
+        row = (
+            db.query(LessonResource)
+            .filter(
+                LessonResource.grade == item.grade,
+                LessonResource.volume == item.volume,
+                LessonResource.lesson_no == item.lesson_no,
+                LessonResource.title == item.title.strip(),
+            )
+            .first()
+        )
+        if row:
+            row.resource_type = item.resource_type or row.resource_type
+            row.url = item.url.strip()
+            row.description = item.description.strip()
+            row.status = item.status or row.status
+            updated += 1
+        else:
+            db.add(
+                LessonResource(
+                    textbook=TEXTBOOK,
+                    grade=item.grade,
+                    volume=item.volume,
+                    unit_no=meta["unit_no"],
+                    lesson_no=item.lesson_no,
+                    lesson_name=meta["lesson_name"],
+                    resource_type=item.resource_type or "material",
+                    title=item.title.strip(),
+                    url=item.url.strip(),
+                    description=item.description.strip(),
+                    status="draft" if item.status == "draft" else "published",
+                    created_by=user.username,
+                )
+            )
+            created += 1
+    db.commit()
+    return {"ok": True, "created": created, "updated": updated, "skipped": skipped}
 
 
 @router.put("/{resource_id}")
