@@ -80,7 +80,11 @@ def _require_teacher(user: Optional[User]) -> User:
 
 
 def _percent(score: float, full: float) -> float:
-    return round(score / full * 100, 1) if full else 0.0
+    """得分率。历史种子数据里有个别活动的分值口径偏大，这里封顶 100%，
+    原始得分仍按实际数值展示，不会被改写。"""
+    if not full:
+        return 0.0
+    return round(min(score / full, 1.0) * 100, 1)
 
 
 def build_matrix(db: Session, class_name: Optional[str]) -> dict:

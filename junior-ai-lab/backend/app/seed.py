@@ -66,7 +66,7 @@ DEVELOPMENT_MODULE_ROUTES = {
 RECOGNITION_ACTIVITIES = ["dictation", "tech_exploration", "concept_sorting"]
 SYNTHESIS_ACTIVITIES   = ["activity1", "activity2", "activity3", "activity4"]
 
-RECOGNITION_RANGES = {"dictation": (55, 100), "tech_exploration": (50, 100), "concept_sorting": (50, 100)}
+RECOGNITION_RANGES = {"dictation": (55, 100), "tech_exploration": (2, 6), "concept_sorting": (2, 6)}
 SYNTHESIS_RANGES   = {"activity1": (3, 6),    "activity2": (3, 6),  "activity3": (4, 8), "activity4": (5, 10)}
 
 CNN_ARCHITECTURES = [
