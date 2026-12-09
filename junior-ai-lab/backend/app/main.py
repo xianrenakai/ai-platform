@@ -13,6 +13,7 @@ from app.routers import decryption, scores, resources
 from app.routers.ai_evaluation import router as ai_evaluation_router
 from app.routers.analytics import router as analytics_router
 from app.routers.cnn import race, leaderboard, dataset, model_design, model_test, statistics, evaluation, materials
+from app import seed
 from app.seed import seed_database
 
 RESET_FLAG = os.path.join(os.path.dirname(__file__), ".reset_db")
@@ -30,6 +31,7 @@ async def lifespan(_app: FastAPI):
     db = SessionLocal()
     try:
         seed_database(db)
+        seed.normalize_legacy_recognition_scores(db)
         resources.seed_resources(db)
     finally:
         db.close()

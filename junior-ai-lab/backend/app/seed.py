@@ -224,7 +224,8 @@ def _rec_raw(activity_id: str, score: float) -> dict:
         return {"dictationScore": a, "sortingScore": b, "totalScore": a + b,
                 "timeUsed": random.randint(40, 120)}
     if activity_id == "tech_exploration":
-        correct = round(score / 100 * 6)
+        # score 本身就是 0-6 的原始分，不能再按 100 分制折算，否则 6 条记录会全部判错
+        correct = max(0, min(6, int(round(score))))
         records = []
         for i, (text, lang) in enumerate(zip(
             ["机器人", "robot", "机器人", "智", "智能音箱", "葭沚老街"],
@@ -237,13 +238,56 @@ def _rec_raw(activity_id: str, score: float) -> dict:
                 "summary": random.choice(["嘈杂环境下识别率明显下降。", "同音字对语言模型是最大挑战。"])}
     if activity_id == "concept_sorting":
         standard = ["声音数字化", "特征提取", "模型匹配（声学模型）", "音素序列", "语言处理（语言模型）", "识别结果"]
-        correct_c = round(score / 100 * 6)
+        correct_c = max(0, min(6, int(round(score))))
         order = standard[:]
         for _ in range(min(6 - correct_c, 3)):
             a, b = random.sample(range(len(order)), 2)
             order[a], order[b] = order[b], order[a]
         return {"userOrder": order, "score": correct_c, "timeUsed": random.randint(30, 90)}
     return {"timeSpent": random.randint(120, 600)}
+
+
+# 早期版本把技术探究 / 概念分类也按 100 分制写入（如 95.4 / 6），
+# 导致总成绩表里「AI 识别 274.4 / 112」这种明显超过满分的显示。
+LEGACY_SIX_POINT_ACTS = ("tech_exploration", "concept_sorting")
+
+
+def normalize_legacy_recognition_scores(db: Session) -> int:
+    """把历史上按百分制写入的 6 分活动改回 6 分制（幂等，只处理 >6 的行）。"""
+    rows = (
+        db.query(Submission)
+        .filter(
+            Submission.module == "recognition",
+            Submission.activity_id.in_(LEGACY_SIX_POINT_ACTS),
+            Submission.score > 6,
+        )
+        .all()
+    )
+    if not rows:
+        return 0
+    for row in rows:
+        pct = min(max(float(row.score or 0), 0.0), 100.0)
+        fixed = round(pct / 100 * 6, 1)
+        row.score = fixed
+        try:
+            payload = json.loads(row.raw_data or "{}")
+        except ValueError:
+            payload = {}
+        if row.activity_id == "tech_exploration" and isinstance(payload.get("records"), list):
+            keep = int(round(fixed))
+            for idx, rec in enumerate(payload["records"]):
+                if isinstance(rec, dict):
+                    ok = idx < keep
+                    rec["isAccurate"] = ok
+                    text = str(rec.get("text") or "")
+                    recognized = str(rec.get("recognized") or text)
+                    recognized = recognized.replace("（误）", "")
+                    rec["recognized"] = recognized if ok else recognized + "（误）"
+        if row.activity_id == "concept_sorting":
+            payload["score"] = int(round(fixed))
+        row.raw_data = json.dumps(payload, ensure_ascii=False)
+    db.commit()
+    return len(rows)
 
 
 def _syn_raw(activity_id: str, score: float) -> dict:

@@ -128,11 +128,15 @@ def build_matrix(db: Session, class_name: Optional[str]) -> dict:
         for subject in SUBJECTS:
             key = subject["key"]
             if key == "cnn":
-                activities = {"race": race_best.get(student.id, 0.0)}
+                activities = {"race": min(race_best.get(student.id, 0.0), 100.0)}
                 score = activities["race"]
             else:
                 stored = by_user.get(student.id, {}).get(key, {})
-                activities = {a["id"]: stored.get(a["id"], 0.0) for a in subject["activities"]}
+                # 单活动先按满分封顶，历史脏数据（如 95.4/6）不会把整科总分顶穿
+                activities = {
+                    a["id"]: min(float(stored.get(a["id"], 0) or 0), float(a["max"]))
+                    for a in subject["activities"]
+                }
                 score = round(sum(activities.values()), 2)
             subjects[key] = {
                 "score": score,
