@@ -432,13 +432,24 @@ SEED_RESOURCES = [
     {
         "grade": "八年级", "volume": "上册", "lesson_no": 12, "resource_type": "web",
         "title": "替换解密与换位解密（第 2、3 关）",
-        "url": "/decryption/?mode=sandbox",
-        "description": "免登录体验版：凯撒替换解密 24 分、栅栏换位解密 18 分，进入后选第 2、3 关。",
+        "url": "/decryption/",
+        "description": "进入后先选身份：教师端看全班四关进度，学生端登录后作答；想免登录试玩可点入口页的「游客试玩」。",
     },
 ]
 
 
 def seed_resources(db: Session) -> None:
+    # 旧版本把这一课的「网页体验」直接指到免登录沙盒，导致点进去看不到教师端/学生端选择页。
+    # 每次启动时把这类历史地址改回模块入口（幂等）。
+    legacy = (
+        db.query(LessonResource)
+        .filter(LessonResource.url == "/decryption/?mode=sandbox")
+        .all()
+    )
+    if legacy:
+        for row in legacy:
+            row.url = "/decryption/"
+        db.commit()
     if db.query(LessonResource).count() > 0:
         return
     for item in SEED_RESOURCES:

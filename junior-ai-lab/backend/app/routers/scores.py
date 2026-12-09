@@ -87,6 +87,18 @@ def _percent(score: float, full: float) -> float:
     return round(min(score / full, 1.0) * 100, 1)
 
 
+def _capped_score(subject: dict, activities: dict[str, float]) -> float:
+    """按每个活动的满分先封顶再加总，避免某一条超满分的历史记录把整科总分拉爆。
+
+    例如识别科听写 86 + 技术探究 95.4（满分 6）+ 概念分类 97（满分 6）：
+    原始相加 278.4 会直接被封成 100 分，看不出差距；按活动封顶后是 98 / 112。
+    """
+    total = 0.0
+    for act in subject["activities"]:
+        total += min(float(activities.get(act["id"], 0) or 0), float(act["max"]))
+    return round(total, 2)
+
+
 def build_matrix(db: Session, class_name: Optional[str]) -> dict:
     query = db.query(User).filter(User.role == "student", User.is_active.is_(True))
     if class_name:
@@ -202,6 +214,7 @@ def module_detail(
     students = []
     for row in data["students"]:
         cell = row["subjects"][subject["key"]]
+        score100 = _percent(_capped_score(subject, cell["activities"]), subject["full"])
         students.append(
             {
                 "user_id": row["user_id"],
@@ -209,6 +222,7 @@ def module_detail(
                 "username": row["username"],
                 "className": row["className"],
                 "score": cell["score"],
+                "score100": score100,
                 "full": cell["full"],
                 "pct": cell["pct"],
                 "activities": cell["activities"],
@@ -224,6 +238,10 @@ def module_detail(
         .all()
     ]
     active = [s for s in students if s["touched"]]
+    avg100 = (
+        round(sum(s["score100"] for s in active) / len(active), 1) if active else 0
+    )
+    max100 = max((s["score100"] for s in active), default=0)
     return {
         "subject": subject,
         "students": students,
@@ -233,6 +251,70 @@ def module_detail(
             "students": len(students),
             "active": len(active),
             "average": round(sum(s["score"] for s in active) / len(active), 1) if active else 0,
+            "average100": avg100,
+            "max100": max100,
+            "full": subject["full"],
+        },
+    }
+
+
+@router.get("/module/{module_key}/student/{user_id}")
+def module_student_detail(
+    module_key: str,
+    user_id: int,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """单个学生在本科目下的作答明细（教师看板「答卷」弹窗用）。"""
+    teacher = _require_teacher(current_user)
+    subject = SUBJECT_MAP.get(module_key)
+    if subject is None:
+        raise HTTPException(status_code=404, detail="没有这个模块")
+
+    student = db.get(User, user_id)
+    if student is None or student.role != "student":
+        raise HTTPException(status_code=404, detail="没有这个学生")
+    if teacher.role != "admin" and teacher.class_name and student.class_name != teacher.class_name:
+        raise HTTPException(status_code=403, detail="只能查看本班学生")
+
+    matrix = build_matrix(db, student.class_name)
+    row = next((r for r in matrix["students"] if r["user_id"] == user_id), None)
+    if row is None:
+        raise HTTPException(status_code=404, detail="没有这个学生的成绩")
+
+    cell = row["subjects"][subject["key"]]
+    activity_ids = [a["id"] for a in subject["activities"]]
+    answers: dict[str, object] = {}
+    if module_key != "cnn" and activity_ids:
+        rows = (
+            db.query(Submission)
+            .filter(
+                Submission.user_id == user_id,
+                Submission.module == module_key,
+                Submission.activity_id.in_(activity_ids),
+            )
+            .all()
+        )
+        for sub in rows:
+            try:
+                answers[sub.activity_id] = json.loads(sub.raw_data or "{}")
+            except ValueError:
+                answers[sub.activity_id] = {"raw": sub.raw_data}
+
+    return {
+        "ok": True,
+        "subject": subject,
+        "student": {
+            "user_id": user_id,
+            "name": row["name"],
+            "username": row["username"],
+            "className": row["className"],
+            "score": cell["score"],
+            "score100": _percent(_capped_score(subject, cell["activities"]), subject["full"]),
+            "full": subject["full"],
+            "pct": cell["pct"],
+            "activities": cell["activities"],
+            "answers": answers,
         },
     }
 

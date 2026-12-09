@@ -309,38 +309,116 @@
   .entryGuest a { color: #2563eb; font-weight: 700; text-decoration: none; }
   .entryNote { margin-top: 14px; font-size: 12.5px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 12px; display: none; }
 
-  /* ---------- 教师端 ---------- */
-  #teacherView { display: none; position: fixed; inset: 0; z-index: 55; background: #f6f8fc; overflow: auto; }
-  .tWrap { max-width: 1180px; margin: 0 auto; padding: 18px 22px 40px; }
-  .tTop { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0 16px; }
-  .tTop .tBrand { font-weight: 800; font-size: 18px; color: #17203b; }
-  .tTop .tBrand i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #2563eb; margin-right: 8px; }
-  .tTop .spacer { flex: 1; }
-  .tBtn {
-    height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid #dbe3f1; background: #fff;
-    font-size: 13px; font-weight: 700; color: #334155; cursor: pointer; font-family: inherit;
+  /* ---------- 教师端（课堂看板，参照第13课双端系统设计） ---------- */
+  #teacherView { display: none; position: fixed; inset: 0; z-index: 55; background: #f4f7fe; overflow: auto; color: #17203b; }
+  .tHead {
+    position: sticky; top: 0; z-index: 10; background: #fff; border-bottom: 1px solid #e2e8f5;
+    padding: 14px 26px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
   }
-  .tBtn:hover { border-color: #93b4f5; color: #1d4ed8; }
-  .tBtn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
-  .tBtn.primary:hover { background: #1d4ed8; color: #fff; }
-  .tBtn.danger { color: #b42318; border-color: #f3c9c5; }
-  .tBtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
-  @media (max-width: 900px) { .tBtns { grid-template-columns: repeat(2, 1fr); } }
-  .tCard { background: #fff; border: 1px solid #e7edf7; border-radius: 16px; padding: 16px 18px; box-shadow: 0 6px 18px rgba(23,32,59,.05); }
-  .tCard .k { font-size: 12px; color: #7b8aa6; }
-  .tCard .v { font-size: 26px; font-weight: 800; color: #17203b; margin-top: 4px; }
-  .tCard .v small { font-size: 13px; color: #94a3b8; font-weight: 600; }
-  .tSec { margin-top: 16px; }
-  .tSec h3 { font-size: 15px; margin: 0 0 10px; color: #17203b; }
-  .tOpen { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
-  .tOpen label { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #334155; background: #f4f7fd; border: 1px solid #e2e8f5; border-radius: 10px; padding: 8px 12px; cursor: pointer; }
-  .tTable { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
-  .tTable th, .tTable td { border-bottom: 1px solid #eef2f8; padding: 8px 10px; text-align: left; }
-  .tTable th { background: #f7f9fd; color: #56637a; font-weight: 700; position: sticky; top: 0; }
-  .tTable td.num { text-align: right; font-variant-numeric: tabular-nums; }
-  .tTable tr.done td { background: #f3fbf6; }
-  .tScroll { max-height: 52vh; overflow: auto; border: 1px solid #e7edf7; border-radius: 14px; }
-  .tEmpty { padding: 26px; text-align: center; color: #94a3b8; font-size: 13.5px; }
+  .tHead h1 { font-size: 20px; letter-spacing: -.3px; margin: 0; }
+  .tHead .addr {
+    font-size: 12px; color: #5b6785; background: #f4f7fe; border: 1px solid #e2e8f5;
+    border-radius: 9px; padding: 6px 10px; display: flex; gap: 8px; align-items: center;
+  }
+  .tHead .addr b { color: #2563eb; font-family: Consolas, monospace; }
+  .tHead .addr button { background: transparent; border: none; color: #2563eb; font-size: 12px; font-weight: 700; cursor: pointer; font-family: inherit; }
+  .tHead .who { font-size: 12.5px; color: #8b97b2; }
+  .tHead .spacer { flex: 1; }
+  .tActions { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+
+  .tBtn {
+    height: 38px; padding: 0 15px; border-radius: 10px; border: 1px solid transparent; background: #fff;
+    font-size: 13.5px; font-weight: 700; color: #5b6785; cursor: pointer; font-family: inherit;
+    display: inline-flex; align-items: center; gap: 6px; text-decoration: none;
+  }
+  .tBtn.primary { background: #2563eb; color: #fff; }
+  .tBtn.primary:hover { background: #1d4ed8; }
+  .tBtn.ghost { background: #eef3ff; color: #2563eb; }
+  .tBtn.ghost:hover { background: #e2ebff; }
+  .tBtn.warn { background: #fff7ed; color: #b45309; }
+  .tBtn.warn:hover { background: #ffedd5; }
+  .tBtn.line { background: #fff; border-color: #e2e8f5; color: #5b6785; }
+  .tBtn.line:hover { border-color: #cfd8ea; color: #17203b; }
+  .tBtn.sm { height: 34px; padding: 0 13px; font-size: 12.5px; }
+
+  .tCtrl { margin: 16px 26px 0; display: grid; grid-template-columns: 1.35fr 1fr; gap: 14px; }
+  @media (max-width: 1100px) { .tCtrl { grid-template-columns: 1fr; } }
+  .tCard { background: #fff; border: 1px solid #e2e8f5; border-radius: 16px; padding: 14px 18px; box-shadow: 0 8px 24px rgba(23,32,59,.05); }
+  .tCtrlK { font-size: 13px; font-weight: 800; color: #33415c; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .tCtrlK em { font-style: normal; font-size: 12px; font-weight: 700; color: #b45309; background: #fff7ed; border-radius: 8px; padding: 3px 9px; }
+  .tCtrlNote { margin-top: 10px; font-size: 11.5px; color: #8b97b2; line-height: 1.7; }
+  .tCtrlBtns { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 11px; }
+
+  .sw { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 11px; border: 1px solid #e2e8f5; border-radius: 10px; background: #fff; cursor: pointer; user-select: none; font-size: 12.5px; font-weight: 700; color: #33415c; }
+  .sw input { display: none; }
+  .sw i { width: 32px; height: 18px; border-radius: 999px; background: #dfe6f2; position: relative; transition: .18s; flex: 0 0 32px; }
+  .sw i::after { content: ''; position: absolute; left: 2px; top: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; transition: .18s; box-shadow: 0 1px 3px rgba(15,23,42,.25); }
+  .sw input:checked + i { background: #22c55e; }
+  .sw input:checked + i::after { left: 16px; }
+  .sw input:checked ~ span { color: #15803d; }
+
+  .tStats { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; padding: 16px 26px 0; }
+  @media (max-width: 1100px) { .tStats { grid-template-columns: repeat(3, 1fr); } }
+  .tStat { background: #fff; border: 1px solid #e2e8f5; border-radius: 14px; padding: 14px 16px; }
+  .tStat .k { font-size: 12px; color: #5b6785; font-weight: 600; }
+  .tStat .v { font-size: 26px; font-weight: 800; color: #2563eb; line-height: 1.4; }
+  .tStat .v small { font-size: 12px; color: #94a3b8; font-weight: 600; }
+
+  .tTableWrap { padding: 16px 26px 40px; }
+  .tTableCard { background: #fff; border: 1px solid #e2e8f5; border-radius: 16px; overflow: hidden; box-shadow: 0 8px 24px rgba(23,32,59,.05); }
+  .tTableTop { padding: 13px 18px; border-bottom: 1px solid #e2e8f5; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .tTableTop h2 { font-size: 15.5px; margin: 0; }
+  .tTableTop .hint { font-size: 12px; color: #5b6785; }
+  .tTableTop .live { margin-left: auto; font-size: 12px; color: #16a34a; display: flex; align-items: center; gap: 6px; }
+  .tTableTop .live i { width: 8px; height: 8px; border-radius: 50%; background: #16a34a; display: inline-block; animation: tBlink 1.6s infinite; }
+  @keyframes tBlink { 0%,100% { opacity: 1 } 50% { opacity: .25 } }
+  .tTableTop select { height: 32px; border-radius: 9px; border: 1px solid #e2e8f5; padding: 0 8px; font-size: 12.5px; font-family: inherit; color: #33415c; }
+
+  .tScroll { overflow: auto; max-height: 62vh; }
+  .tTable { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  .tTable thead th {
+    background: #f3f7ff; color: #465272; font-weight: 700; font-size: 12px; text-align: left;
+    padding: 11px 10px; white-space: nowrap; border-bottom: 1px solid #e2e8f5; position: sticky; top: 0;
+  }
+  .tTable tbody td { padding: 10px; border-bottom: 1px solid #f1f5fd; vertical-align: middle; }
+  .tTable tbody tr:hover { background: #fbfcff; }
+  .rankNo { font-weight: 800; color: #94a3b8; }
+  .rankNo.g1 { color: #e0a200; } .rankNo.g2 { color: #7c8798; } .rankNo.g3 { color: #c67a3e; }
+  .nameCell b { font-size: 14px; }
+  .nameCell span { display: block; font-size: 11.5px; color: #94a3b8; }
+  .numCell { font-weight: 700; color: #33415c; text-align: center; }
+  .numCell.zero { color: #c3cbdb; font-weight: 500; }
+  .numCell.over { color: #b45309; }
+  .totalCell { font-weight: 800; color: #2563eb; font-size: 16px; text-align: center; }
+  .pill { font-size: 11.5px; padding: 4px 9px; border-radius: 8px; font-weight: 700; display: inline-block; white-space: nowrap; }
+  .pill.done { background: #eafaf1; color: #15803d; }
+  .pill.mid { background: #fff7ed; color: #b45309; }
+  .pill.new { background: #f1f4fa; color: #94a3b8; }
+  .rowBtn { height: 30px; padding: 0 10px; border-radius: 8px; font-size: 12px; font-weight: 700; background: #f2f5fc; color: #475467; border: none; cursor: pointer; font-family: inherit; }
+  .rowBtn:hover { background: #e6ecf8; }
+  .tFoot { padding: 10px 18px; font-size: 11.5px; color: #8b97b2; border-top: 1px solid #e2e8f5; }
+  .tEmpty { text-align: center; padding: 50px 0; color: #94a3b8; font-size: 14px; }
+
+  .tMask { position: fixed; inset: 0; background: rgba(15,23,42,.45); display: none; align-items: center; justify-content: center; z-index: 70; padding: 22px; }
+  .tMask.show { display: flex; }
+  .tDlg { width: 100%; max-width: 760px; max-height: 86vh; background: #fff; border-radius: 18px; display: flex; flex-direction: column; overflow: hidden; box-shadow: 0 30px 70px rgba(15,23,42,.3); }
+  .tDlgHead { padding: 18px 22px; border-bottom: 1px solid #e2e8f5; display: flex; align-items: center; gap: 10px; }
+  .tDlgHead h3 { font-size: 17px; margin: 0; }
+  .tDlgHead .x { margin-left: auto; width: 32px; height: 32px; border-radius: 9px; background: #f2f5fc; color: #64748b; border: none; cursor: pointer; }
+  .tDlgBody { padding: 18px 22px 24px; overflow-y: auto; font-size: 13.5px; line-height: 1.85; }
+  .tKV { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 14px; }
+  .tKV span { font-size: 12px; background: #f2f5fc; border-radius: 8px; padding: 5px 9px; color: #475467; }
+  .lvlSec { margin-bottom: 14px; border: 1px solid #e9effb; border-radius: 12px; overflow: hidden; }
+  .lvlT { background: #f5f8ff; padding: 8px 12px; font-size: 12.5px; font-weight: 800; color: #33415c; display: flex; align-items: center; gap: 8px; }
+  .lvlT span { margin-left: auto; font-weight: 700; color: #2563eb; }
+  .lvlT span.no { color: #b0b8c9; }
+  .lvlB { padding: 10px 12px; }
+  .ansRow { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px dashed #eef2f9; font-size: 13px; line-height: 1.7; }
+  .ansRow:last-child { border-bottom: none; }
+  .ansRow .no { flex: 0 0 92px; font-weight: 700; color: #64748b; font-size: 12px; }
+  .ansRow .txt { flex: 1; white-space: pre-wrap; color: #17203b; word-break: break-all; }
+  .ansRow .txt.muted { color: #b0b8c9; }
+
 </style>
 </head>
 <body>
@@ -368,52 +446,87 @@
   </div>
 </div>
 
-<!-- 教师端 -->
+<!-- 教师端（课堂看板） -->
 <div id="teacherView">
-  <div class="tWrap">
-    <div class="tTop">
-      <div class="tBrand"><i></i>数据解密闯关 · 教师端</div>
-      <span id="tWho" style="font-size:12.5px;color:#7b8aa6"></span>
-      <div class="spacer"></div>
-      <button class="tBtn" id="tRefresh">刷新</button>
-      <button class="tBtn" id="tToStudent">切到学生端</button>
-      <button class="tBtn" id="tToPortal">返回门户</button>
+  <div class="tHead">
+    <h1>数据解密闯关 · 课堂看板</h1>
+    <div class="addr">学生入口 <b id="tAddr">/decryption/?as=student</b><button id="tCopyAddr">复制</button></div>
+    <span class="who" id="tWho"></span>
+    <div class="spacer"></div>
+    <div class="tActions">
+      <a class="tBtn primary" id="tExport" href="/api/scores/export.xlsx">⬇ 导出成绩表</a>
+      <button class="tBtn line" id="tRefresh">刷新</button>
+      <button class="tBtn ghost" id="tToStudent">预览学生端</button>
+      <button class="tBtn warn" id="tResetScores">清空本班成绩</button>
+      <button class="tBtn warn" id="tResetAll" style="display:none">重置名单</button>
     </div>
+  </div>
 
-    <div class="tBtns">
-      <div class="tCard"><div class="k">已加入学生</div><div class="v" id="tJoined">0<small> 人</small></div></div>
-      <div class="tCard"><div class="k">四关全完成</div><div class="v" id="tFinished">0<small> 人</small></div></div>
-      <div class="tCard"><div class="k">平均总分</div><div class="v" id="tAvg">0<small> / 100</small></div></div>
-      <div class="tCard"><div class="k">关卡完成人数</div><div class="v" id="tLevels" style="font-size:15px;line-height:1.5">—</div></div>
+  <div class="tCtrl">
+    <div class="tCard">
+      <div class="tCtrlK">🎚 开放关卡（勾上哪个关卡，学生就能做哪个关卡） <em id="tRelText">—</em></div>
+      <div class="tCtrlBtns" id="tOpenBox"></div>
+      <div class="tCtrlBtns" style="margin-top:8px">
+        <button class="tBtn ghost sm" id="tOpenAll">⚡ 四关全开（课堂展示）</button>
+        <button class="tBtn line sm" id="tOpenReset">只开第 1 关</button>
+      </div>
+      <div class="tCtrlNote">关闭的关卡学生刷新后也进不去；已提交的成绩照常保留。第 2 关另有 4 位关卡密码，由老师在课堂上口述。</div>
     </div>
-
-    <div class="tSec tCard">
-      <h3>关卡开放</h3>
-      <div class="tOpen" id="tOpenBox"></div>
-      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
-        <button class="tBtn primary" id="tOpenSave">保存开放设置</button>
-        <button class="tBtn" id="tOpenAll">四关全开</button>
-        <button class="tBtn" id="tOpenReset">只开第 1 关</button>
+    <div class="tCard">
+      <div class="tCtrlK">👀 预览学生端（教师自己看，不影响学生成绩）</div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:11px">
+        <a href="/decryption/?as=student" target="_blank" style="font-size:12.5px;font-weight:700;color:#2563eb;background:#f4f8ff;border:1px solid #e3ecfa;border-radius:10px;padding:8px 10px;text-align:center;text-decoration:none">学生端 · 四关任务单</a>
+        <a href="/decryption/?mode=sandbox" target="_blank" style="font-size:12.5px;font-weight:700;color:#2563eb;background:#f4f8ff;border:1px solid #e3ecfa;border-radius:10px;padding:8px 10px;text-align:center;text-decoration:none">游客试玩 · 不入库</a>
       </div>
     </div>
+  </div>
 
-    <div class="tSec">
-      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
-        <h3 style="margin:0">全班成绩</h3>
-        <span id="tScope" style="font-size:12.5px;color:#7b8aa6"></span>
-        <div style="flex:1"></div>
-        <button class="tBtn danger" id="tResetScores">重置本班成绩</button>
-        <button class="tBtn danger" id="tResetAll">重置成绩与进度</button>
+  <div class="tStats">
+    <div class="tStat"><div class="k">已加入</div><div class="v" id="tJoined">0<small> 人</small></div></div>
+    <div class="tStat"><div class="k">已作答</div><div class="v" id="tActive">0<small> 人</small></div></div>
+    <div class="tStat"><div class="k">四关全完成</div><div class="v" id="tFinished">0<small> 人</small></div></div>
+    <div class="tStat"><div class="k">平均总分（已作答）</div><div class="v" id="tAvg">0<small> / 100</small></div></div>
+    <div class="tStat"><div class="k">最高分</div><div class="v" id="tMax">0<small> / 100</small></div></div>
+    <div class="tStat"><div class="k">关卡完成人数</div><div class="v" id="tLevels" style="font-size:13px;line-height:1.6">—</div></div>
+  </div>
+
+  <div class="tTableWrap">
+    <div class="tTableCard">
+      <div class="tTableTop">
+        <h2>学生成绩明细</h2>
+        <span class="hint">按总分从高到低 · 点「答卷」看每关作答原文</span>
+        <span class="live"><i></i><span>实时刷新中</span></span>
+        <select id="tClassSel" style="display:none"></select>
       </div>
       <div class="tScroll">
         <table class="tTable">
           <thead>
-            <tr><th>班级</th><th>姓名</th><th>学号</th><th>第1关</th><th>第2关</th><th>第3关</th><th>第4关</th><th>总分</th><th>进度</th><th>最近在线</th></tr>
+            <tr>
+              <th style="width:52px">名次</th>
+              <th style="min-width:170px">学生 / 班级</th>
+              <th style="text-align:center">第1关<br><small style="color:#94a3b8">课前回顾/20</small></th>
+              <th style="text-align:center">第2关<br><small style="color:#94a3b8">替换解密/24</small></th>
+              <th style="text-align:center">第3关<br><small style="color:#94a3b8">换位解密/18</small></th>
+              <th style="text-align:center">第4关<br><small style="color:#94a3b8">商用密码/38</small></th>
+              <th style="text-align:center">总分<br><small style="color:#94a3b8">/100</small></th>
+              <th style="text-align:center">进度</th>
+              <th style="width:90px">操作</th>
+            </tr>
           </thead>
-          <tbody id="tBody"><tr><td colspan="10" class="tEmpty">正在加载…</td></tr></tbody>
+          <tbody id="tBody"><tr><td colspan="9" class="tEmpty">正在加载…</td></tr></tbody>
         </table>
       </div>
-      <p style="font-size:12px;color:#94a3b8;margin:8px 0 0">每 10 秒自动刷新。学生操作用平台账号登录，成绩同时计入门户总成绩表。</p>
+      <div class="tFoot">总分按四关得分合计换算成百分制（本模块满分 100 分，最高 100 分）；每 10 秒自动刷新。学生用平台账号登录后作答即计入，也会同步到工作台总成绩表。</div>
+    </div>
+  </div>
+
+  <div class="tMask" id="tMask">
+    <div class="tDlg">
+      <div class="tDlgHead">
+        <h3 id="tDlgTitle">学生答卷</h3>
+        <button class="x" id="tDlgX">✕</button>
+      </div>
+      <div class="tDlgBody" id="tDlgBody"></div>
     </div>
   </div>
 </div>
@@ -1077,68 +1190,122 @@
     });
   }
 
-  /* ---------------- 教师端 ---------------- */
+  /* ---------------- 教师端（课堂看板） ---------------- */
+  var T_CLASS = '';
+  var T_ROWS = [];
+
   function enterTeacher() {
     showView('teacherView');
     $('tWho').textContent = PLATFORM_USER
-      ? (PLATFORM_USER.display_name || PLATFORM_USER.username) + '（' + (PLATFORM_USER.role === 'admin' ? '管理员' : '教师') + '）'
+      ? (PLATFORM_USER.display_name || PLATFORM_USER.username) + ' · ' + (PLATFORM_USER.role === 'admin' ? '管理员' : '教师')
       : '';
-    // 整班清进度只有管理员能做，教师只给「重置本班成绩」
     $('tResetAll').style.display = (PLATFORM_USER && PLATFORM_USER.role === 'admin') ? '' : 'none';
+    $('tExport').href = '/api/scores/export.xlsx';
     loadTeacher();
     if (teacherTimer) clearInterval(teacherTimer);
     teacherTimer = setInterval(loadTeacher, 10000);
   }
 
+  function levelDone(row) {
+    var n = 0;
+    for (var i = 1; i <= 4; i++) if ((row['l' + i] || 0) > 0) n++;
+    return n;
+  }
+
+  function renderTeacherTable(rows) {
+    if (!rows.length) {
+      $('tBody').innerHTML = '<tr><td colspan="9" class="tEmpty">本班还没有学生数据，把学生入口发到班级群即可</td></tr>';
+      return;
+    }
+    var html = '';
+    rows.forEach(function (r, i) {
+      var done = levelDone(r);
+      var total = Math.min(100, Math.round(Number(r.total || 0) * 10) / 10);
+      var pill = done === 4 ? 'done' : (done > 0 ? 'mid' : 'new');
+      var medal = i === 0 ? 'g1' : i === 1 ? 'g2' : i === 2 ? 'g3' : '';
+      var cell = function (v) {
+        return '<td class="numCell' + (Number(v) > 0 ? '' : ' zero') + '">' + (Number(v) > 0 ? fmt(v) : '0') + '</td>';
+      };
+      html += '<tr>' +
+        '<td><span class="rankNo ' + medal + '">' + (i + 1) + '</span></td>' +
+        '<td class="nameCell"><b>' + esc(r.name) + '</b><span>' + esc(r.classLabel || r.className || '—') +
+        (r.seat ? ' · 学号 ' + esc(r.seat) : '') + '</span></td>' +
+        cell(r.l1) + cell(r.l2) + cell(r.l3) + cell(r.l4) +
+        '<td class="totalCell">' + fmt(total) + '</td>' +
+        '<td style="text-align:center"><span class="pill ' + pill + '">' + done + ' / 4</span></td>' +
+        '<td><button class="rowBtn" data-uid="' + r.user_id + '">答卷</button></td>' +
+        '</tr>';
+    });
+    $('tBody').innerHTML = html;
+    var btns = $('tBody').querySelectorAll('.rowBtn');
+    for (var k = 0; k < btns.length; k++) {
+      btns[k].addEventListener('click', function () {
+        openStudentDetail(Number(this.dataset.uid));
+      });
+    }
+  }
+
   function loadTeacher() {
-    return api('/api/decryption/admin/overview').then(function (d) {
+    var q = T_CLASS ? ('?className=' + encodeURIComponent(T_CLASS)) : '';
+    return api('/api/decryption/admin/overview' + q).then(function (d) {
       if (!d || !d.ok) {
-        $('tBody').innerHTML = '<tr><td colspan="10" class="tEmpty">' +
+        $('tBody').innerHTML = '<tr><td colspan="9" class="tEmpty">' +
           (d && (d.detail || d.error) ? esc(d.detail || d.error) : '没有权限或加载失败') + '</td></tr>';
         return;
       }
       var st = d.stats || {};
+      var rows = (d.students || []).slice();
+      T_ROWS = rows;
       $('tJoined').innerHTML = (st.joined || 0) + '<small> 人</small>';
+      $('tActive').innerHTML = rows.filter(function (r) { return (r.total || 0) > 0; }).length + '<small> 人</small>';
       $('tFinished').innerHTML = (st.finished || 0) + '<small> 人</small>';
-      $('tAvg').innerHTML = fmt(st.average) + '<small> / 100</small>';
+      var capped = rows.map(function (r) { return Math.min(100, Number(r.total || 0)); }).filter(function (v) { return v > 0; });
+      var avg = capped.length ? capped.reduce(function (a, b) { return a + b; }, 0) / capped.length : 0;
+      $('tAvg').innerHTML = fmt(Math.round(avg * 10) / 10) + '<small> / 100</small>';
+      $('tMax').innerHTML = fmt(Math.round(Math.max.apply(null, capped.concat([0])) * 10) / 10) + '<small> / 100</small>';
       var ld = st.levelDone || {};
       $('tLevels').textContent = '1关 ' + (ld['1'] || 0) + ' · 2关 ' + (ld['2'] || 0) +
         ' · 3关 ' + (ld['3'] || 0) + ' · 4关 ' + (ld['4'] || 0);
-      $('tScope').textContent = (d.students && d.students.length && d.students[0].classLabel)
-        ? '（' + d.students[0].classLabel + '）' : '';
-      // 关卡开放
+
+      // 关卡开关
       var opened = d.open || {};
+      var on = 0;
       var box = '';
       for (var i = 1; i <= 4; i++) {
-        box += '<label><input type="checkbox" data-lv="' + i + '"' + (opened[String(i)] ? ' checked' : '') + '> 第 ' + i + ' 关</label>';
+        var isOn = !!opened[String(i)];
+        if (isOn) on++;
+        box += '<label class="sw"><input type="checkbox" data-lv="' + i + '"' + (isOn ? ' checked' : '') +
+          '><i></i><span>第 ' + i + ' 关 · ' + LEVELS[i - 1].name + '</span></label>';
       }
       $('tOpenBox').innerHTML = box;
-
-      var rows = d.students || [];
-      if (!rows.length) {
-        $('tBody').innerHTML = '<tr><td colspan="10" class="tEmpty">本班还没有学生数据</td></tr>';
-        return;
+      $('tRelText').textContent = on >= 4 ? '当前：四关全部开放' : ('当前开放：' + on + ' / 4 关');
+      var boxes = $('tOpenBox').querySelectorAll('input[data-lv]');
+      for (var b = 0; b < boxes.length; b++) {
+        boxes[b].addEventListener('change', function () {
+          var levels = [];
+          var all = $('tOpenBox').querySelectorAll('input[data-lv]');
+          for (var j = 0; j < all.length; j++) if (all[j].checked) levels.push(Number(all[j].dataset.lv));
+          if (!levels.length) { toast('至少要开放第 1 关'); loadTeacher(); return; }
+          saveOpen(levels);
+        });
       }
-      var html = '';
-      rows.forEach(function (r) {
-        var done = r.progressText === '四关完成';
-        var last = r.lastSeen ? new Date(r.lastSeen).toLocaleString('zh-CN', { hour12: false }) : '—';
-        html += '<tr class="' + (done ? 'done' : '') + '">' +
-          '<td>' + esc(r.className || '—') + '</td>' +
-          '<td>' + esc(r.name) + '</td>' +
-          '<td>' + esc(r.seat || '—') + '</td>' +
-          '<td class="num">' + fmt(r.l1) + '</td>' +
-          '<td class="num">' + fmt(r.l2) + '</td>' +
-          '<td class="num">' + fmt(r.l3) + '</td>' +
-          '<td class="num">' + fmt(r.l4) + '</td>' +
-          '<td class="num"><b>' + fmt(r.total) + '</b></td>' +
-          '<td>' + esc(r.progressText) + '</td>' +
-          '<td>' + esc(last) + '</td>' +
-          '</tr>';
-      });
-      $('tBody').innerHTML = html;
+
+      // 管理员可切班
+      var classes = d.classes || [];
+      var sel = $('tClassSel');
+      if (PLATFORM_USER && PLATFORM_USER.role === 'admin' && classes.length > 1) {
+        sel.style.display = '';
+        sel.innerHTML = '<option value="">全部班级</option>' + classes.map(function (c) {
+          return '<option value="' + esc(c) + '"' + (c === T_CLASS ? ' selected' : '') + '>' + esc(c) + '</option>';
+        }).join('');
+      } else {
+        sel.style.display = 'none';
+      }
+
+      rows.sort(function (a, b) { return (Number(b.total) || 0) - (Number(a.total) || 0); });
+      renderTeacherTable(rows);
     }).catch(function () {
-      $('tBody').innerHTML = '<tr><td colspan="10" class="tEmpty">网络异常，稍后自动重试</td></tr>';
+      $('tBody').innerHTML = '<tr><td colspan="9" class="tEmpty">网络异常，稍后自动重试</td></tr>';
     });
   }
 
@@ -1147,38 +1314,104 @@
       method: 'POST',
       body: JSON.stringify({ levels: levels })
     }).then(function (d) {
-      if (d && d.ok) { toast('已更新关卡开放设置'); loadTeacher(); }
+      if (d && d.ok) { toast('已更新关卡开放设置'); }
       else { toast((d && (d.detail || d.error)) || '保存失败'); }
-    }).catch(function () { toast('保存失败，请检查网络'); });
+      loadTeacher();
+    }).catch(function () { toast('保存失败，请检查网络'); loadTeacher(); });
+  }
+
+  var ANS_LABEL = {
+    choice: '选择', assign: '归类', pairs: '配对', flags: '强度规则', judge: '判断',
+    ev: '证据板', quiz: '答题', text: '作答原文', answers: '答案', extra: '附加记录',
+    best: '最高分', score: '得分', attempts: '作答次数', time: '用时', total: '总分'
+  };
+
+  function answerRows(raw, depth) {
+    depth = depth || 0;
+    if (raw == null) return depth ? '' : '<div class="ansRow"><div class="txt muted">未提交</div></div>';
+    if (typeof raw !== 'object') {
+      return '<div class="ansRow" style="padding-left:' + (depth * 14) + 'px"><div class="no">内容</div><div class="txt">' + esc(String(raw)) + '</div></div>';
+    }
+    var out = '';
+    Object.keys(raw).forEach(function (k) {
+      var v = raw[k];
+      if (v === null || v === undefined || v === '') return;
+      if (typeof v === 'object' && depth < 2) {
+        if (Array.isArray(v)) {
+          out += '<div class="ansRow"><div class="no">' + esc(ANS_LABEL[k] || k) + '</div><div class="txt muted">共 ' + v.length + ' 项</div></div>';
+        }
+        out += answerRows(v, depth + 1);
+        return;
+      }
+      var text = (typeof v === 'object') ? JSON.stringify(v) : String(v);
+      out += '<div class="ansRow" style="padding-left:' + (depth * 14) + 'px"><div class="no">' + esc(ANS_LABEL[k] || k) + '</div><div class="txt">' + esc(text) + '</div></div>';
+    });
+    if (!out) return depth ? '' : '<div class="ansRow"><div class="txt muted">未提交</div></div>';
+    return out;
+  }
+
+  function openStudentDetail(uid) {
+    showView('teacherView');
+    $('tDlgTitle').textContent = '正在加载答卷…';
+    $('tDlgBody').innerHTML = '';
+    $('tMask').classList.add('show');
+    api('/api/scores/module/decryption/student/' + uid).then(function (d) {
+      if (!d || !d.ok) {
+        $('tDlgBody').innerHTML = '<div class="tEmpty">' + esc((d && (d.detail || d.error)) || '加载失败') + '</div>';
+        return;
+      }
+      var s = d.student;
+      $('tDlgTitle').textContent = s.name + '（' + (s.className || '—') + ' 班）· 四关答卷';
+      var total100 = Math.min(100, Number(s.score100 || 0));
+      var html = '<div class="tKV">' +
+        '<span>总分 ' + fmt(total100) + ' / 100</span>' +
+        '<span>原始得分 ' + fmt(s.score) + ' / ' + fmt(s.full) + '</span>' +
+        '<span>班级 ' + esc(s.className || '—') + '</span>' +
+        '</div>';
+      (d.subject.activities || []).forEach(function (a) {
+        var v = (s.activities && s.activities[a.id]) || 0;
+        var raw = s.answers ? s.answers[a.id] : null;
+        html += '<div class="lvlSec">' +
+          '<div class="lvlT">' + esc(a.name) + '<span' + (v > 0 ? '' : ' class="no"') + '>' + fmt(v) + ' / ' + a.max + '</span></div>' +
+          '<div class="lvlB">' + answerRows(raw) + '</div></div>';
+      });
+      $('tDlgBody').innerHTML = html;
+    }).catch(function () {
+      $('tDlgBody').innerHTML = '<div class="tEmpty">网络异常，请重试</div>';
+    });
   }
 
   function bindTeacher() {
-    $('tRefresh').addEventListener('click', loadTeacher);
-    $('tToStudent').addEventListener('click', function () { location.href = '?as=student'; });
-    $('tToPortal').addEventListener('click', function () { location.href = '/dashboard'; });
-    $('tOpenSave').addEventListener('click', function () {
-      var levels = [];
-      var boxes = $('tOpenBox').querySelectorAll('input[data-lv]');
-      for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) levels.push(Number(boxes[i].dataset.lv));
-      if (!levels.length) { toast('至少要开放第 1 关'); return; }
-      saveOpen(levels);
+    $('tRefresh').addEventListener('click', function () { loadTeacher().then(function () { toast('已刷新'); }); });
+    $('tToStudent').addEventListener('click', function () { window.open('/decryption/?as=student', '_blank'); });
+    $('tCopyAddr').addEventListener('click', function () {
+      var url = location.origin + '/decryption/?as=student';
+      var done = function () { toast('已复制：' + url); };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, done); else done();
     });
     $('tOpenAll').addEventListener('click', function () { saveOpen([1, 2, 3, 4]); });
     $('tOpenReset').addEventListener('click', function () { saveOpen([1]); });
+    $('tClassSel').addEventListener('change', function () {
+      T_CLASS = this.value;
+      $('tExport').href = '/api/scores/export.xlsx' + (T_CLASS ? '?className=' + encodeURIComponent(T_CLASS) : '');
+      loadTeacher();
+    });
     $('tResetScores').addEventListener('click', function () {
-      if (!confirm('确定重置本班四关成绩？学生进度记录保留。')) return;
+      if (!confirm('清空本班四关成绩（保留名单）？此操作不可撤销。')) return;
       api('/api/decryption/admin/reset?scope=scores', { method: 'POST' }).then(function (d) {
-        toast(d && d.ok ? '已重置本班成绩' : ((d && (d.detail || d.error)) || '重置失败'));
+        toast(d && d.ok ? '已清空本班成绩' : ((d && (d.detail || d.error)) || '操作失败'));
         loadTeacher();
       });
     });
     $('tResetAll').addEventListener('click', function () {
-      if (!confirm('确定重置本班成绩与进度？学生需要重新开始。')) return;
+      if (!confirm('清空名单和全部成绩，开始新一场？此操作不可撤销。')) return;
       api('/api/decryption/admin/reset?scope=all', { method: 'POST' }).then(function (d) {
-        toast(d && d.ok ? '已重置成绩与进度' : ((d && (d.detail || d.error)) || '重置失败'));
+        toast(d && d.ok ? '已重置名单' : ((d && (d.detail || d.error)) || '操作失败'));
         loadTeacher();
       });
     });
+    $('tDlgX').addEventListener('click', function () { $('tMask').classList.remove('show'); });
+    $('tMask').addEventListener('click', function (e) { if (e.target === $('tMask')) $('tMask').classList.remove('show'); });
   }
 
   bindTeacher();
