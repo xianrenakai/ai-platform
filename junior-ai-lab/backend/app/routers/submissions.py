@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 from app.auth import get_current_user
 from app.database import get_db
 from app.models import Submission, User
+from app.module_switch import is_activity_open
 
 router = APIRouter(prefix="/api", tags=["submissions"])
 
@@ -56,6 +57,8 @@ def create_submission(
     db: Session = Depends(get_db),
     current_user: User = Depends(get_current_user),
 ):
+    if current_user.role == "student" and not is_activity_open(db, body.module, body.activity_id):
+        raise HTTPException(status_code=403, detail="该活动尚未开放，请等老师开启关卡")
     existing = (
         db.query(Submission)
         .filter(

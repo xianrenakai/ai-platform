@@ -15,13 +15,20 @@ from fastapi import APIRouter, Depends, HTTPException, Query
 from fastapi.responses import StreamingResponse
 from sqlalchemy.orm import Session
 
+from pydantic import BaseModel
+
 from app.auth import get_optional_user
 from app.database import get_db
 from app.models import Submission, User
 from app.models.cnn.models import CnnRaceRecord
+from app.module_switch import ACTIVITY_LABELS, MODULE_ACTIVITIES, open_activities, set_open_activities
 from app.xlsx_simple import create_workbook
 
 router = APIRouter(prefix="/api/scores", tags=["scores"])
+
+
+class OpenActivitiesBody(BaseModel):
+    activities: list[str] = []
 
 SUBJECTS = [
     {
@@ -249,6 +256,7 @@ def module_detail(
     return {
         "subject": subject,
         "students": students,
+        "open": open_activities(db, module_key),
         "classes": sorted({c for c in classes if c}),
         "scope": scope or "",
         "stats": {
@@ -260,6 +268,46 @@ def module_detail(
             "full": subject["full"],
         },
     }
+
+
+@router.get("/module/{module_key}/open")
+def module_open_status(
+    module_key: str,
+    db: Session = Depends(get_db),
+):
+    """学生端也要读的公开接口：本科目各活动是否开放。"""
+    subject = SUBJECT_MAP.get(module_key)
+    if subject is None:
+        raise HTTPException(status_code=404, detail="没有这个模块")
+    status = open_activities(db, module_key)
+    labels = ACTIVITY_LABELS.get(module_key, {})
+    max_by_id = {a["id"]: a["max"] for a in subject["activities"]}
+    return {
+        "module": module_key,
+        "open": status,
+        "activities": [
+            {"id": aid, "name": labels.get(aid, aid), "max": max_by_id.get(aid, 0), "open": opened}
+            for aid, opened in status.items()
+        ],
+    }
+
+
+@router.post("/module/{module_key}/open")
+def module_open_update(
+    module_key: str,
+    body: OpenActivitiesBody,
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """教师端保存开关：body 里列出的活动视为开放，未列出的即为关闭。"""
+    _require_teacher(current_user)
+    subject = SUBJECT_MAP.get(module_key)
+    if subject is None:
+        raise HTTPException(status_code=404, detail="没有这个模块")
+    known = set(MODULE_ACTIVITIES.get(module_key, []))
+    wanted = [a for a in body.activities if a in known]
+    status = set_open_activities(db, module_key, wanted)
+    return {"ok": True, "module": module_key, "open": status}
 
 
 @router.get("/module/{module_key}/student/{user_id}")
