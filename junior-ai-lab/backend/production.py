@@ -3,7 +3,8 @@ import re
 from pathlib import Path
 
 from starlette.exceptions import HTTPException
-from starlette.responses import FileResponse
+from starlette.requests import Request
+from starlette.responses import FileResponse, RedirectResponse
 from starlette.staticfiles import StaticFiles
 
 os.environ.setdefault("APP_ENV", "production")
@@ -60,6 +61,25 @@ class SPAStaticFiles(StaticFiles):
 missing = [str(path) for path in [*FRONTENDS.values(), PORTAL_DIST] if not path.exists()]
 if missing:
     raise RuntimeError("前端尚未构建，请先运行 BuildAIPlatform.bat。缺少：" + ", ".join(missing))
+
+
+# 访问不带尾斜杠的挂载点（如 /decryption）时，StaticFiles 匹配不到目录，会落到门户的
+# SPA 回退，看起来就像"点了入口却回到首页"。这里统一 307 到带斜杠的地址，并保留查询串。
+def _mount_redirect(prefix: str):
+    async def _redirect(request: Request):
+        query = request.url.query
+        return RedirectResponse(url=f"{prefix}/{('?' + query) if query else ''}", status_code=307)
+
+    return _redirect
+
+
+for _prefix in [*FRONTENDS.keys(), "/downloads"]:
+    app.add_api_route(
+        _prefix,
+        _mount_redirect(_prefix),
+        methods=["GET"],
+        include_in_schema=False,
+    )
 
 # 便携包下载：普通静态目录，不做 SPA 回退，避免错误的文件名返回 index.html。
 # 少了 zip 不能让整站起不来（下载页会显示"制作中"），所以这里只挂载、不强制。

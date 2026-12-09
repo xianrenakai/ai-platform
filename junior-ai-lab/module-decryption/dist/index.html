@@ -634,7 +634,9 @@
     $('levelPane').style.display = 'block';
     $('backBtn').style.display = 'flex';
     $('appView').classList.add('inLevel');
-    $('levelFrame').src = '/levels/l' + lv + '.html?t=' + Date.now() + '&sid=' + encodeURIComponent(S.sid || '');
+    // 用相对路径：平台里挂在 /decryption/ 下，独立版挂在根目录，两种部署都能取到关卡页。
+    // （写成 /levels/... 会落到站点根的 SPA 回退，iframe 里显示成门户首页。）
+    $('levelFrame').src = 'levels/l' + lv + '.html?t=' + Date.now() + '&sid=' + encodeURIComponent(S.sid || '');
     renderChips();
   }
 
@@ -808,7 +810,7 @@
   $('pdfBtn').addEventListener('click', function () {
     if (!S.sid) { toast('登录已失效，请重新登录'); return; }
     if (!allDone()) { toast('四关全部完成后才能导出任务单'); return; }
-    window.open('/report.html?sid=' + encodeURIComponent(S.sid) + '&print=1', '_blank');
+    window.open('report.html?sid=' + encodeURIComponent(S.sid) + '&print=1', '_blank');
   });
   $('pwdInput').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') submitPwd();
