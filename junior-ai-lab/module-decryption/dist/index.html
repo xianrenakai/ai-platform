@@ -273,9 +273,150 @@
     .levelGrid { grid-template-columns: 1fr; }
     .chips { display: none; }
   }
+
+  /* ---------- 角色入口（教师端 / 学生端 / 游客试玩） ---------- */
+  #entryView {
+    display: none; position: fixed; inset: 0; z-index: 60;
+    background: radial-gradient(1200px 600px at 50% -10%, #dbeafe 0%, #eef2ff 45%, #f8fafc 100%);
+    overflow: auto; padding: 40px 20px;
+  }
+  .entryCard {
+    max-width: 720px; margin: 6vh auto 0; background: #fff; border-radius: 22px;
+    box-shadow: 0 24px 60px rgba(23,32,59,.14); padding: 34px 34px 26px; border: 1px solid #e6ecf7;
+  }
+  .entryCard h1 { font-size: 27px; margin: 0 0 8px; letter-spacing: -.5px; }
+  .entryCard .sub { color: #64748b; font-size: 14px; margin: 0 0 22px; line-height: 1.75; }
+  .entryBtns { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  @media (max-width: 620px) { .entryBtns { grid-template-columns: 1fr; } }
+  .entryBtn {
+    text-align: left; border: 1.5px solid #e2e8f5; background: #fff; border-radius: 16px;
+    padding: 18px 18px 16px; cursor: pointer; transition: .18s; font-family: inherit;
+  }
+  .entryBtn:hover { border-color: #2563eb; box-shadow: 0 10px 24px rgba(37,99,235,.14); transform: translateY(-2px); }
+  .entryBtn .ico {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 11px; background: #eef4ff; color: #2563eb;
+    font-size: 15px; font-weight: 800; letter-spacing: 0;
+  }
+  .entryBtn.primary .ico { background: rgba(255,255,255,.2); color: #fff; }
+  .entryBtn b { display: block; margin-top: 8px; font-size: 16.5px; color: #17203b; }
+  .entryBtn span { display: block; margin-top: 4px; font-size: 12.5px; color: #7b8aa6; line-height: 1.6; }
+  .entryBtn.primary { border-color: #2563eb; background: linear-gradient(135deg, #2563eb, #1d4ed8); }
+  .entryBtn.primary b { color: #fff; }
+  .entryBtn.primary span { color: #c7dbff; }
+  .entryBtn.primary:hover { box-shadow: 0 14px 30px rgba(37,99,235,.32); }
+  .entryGuest { margin-top: 16px; text-align: center; font-size: 13px; color: #7b8aa6; }
+  .entryGuest a { color: #2563eb; font-weight: 700; text-decoration: none; }
+  .entryNote { margin-top: 14px; font-size: 12.5px; color: #b45309; background: #fffbeb; border: 1px solid #fde68a; border-radius: 10px; padding: 8px 12px; display: none; }
+
+  /* ---------- 教师端 ---------- */
+  #teacherView { display: none; position: fixed; inset: 0; z-index: 55; background: #f6f8fc; overflow: auto; }
+  .tWrap { max-width: 1180px; margin: 0 auto; padding: 18px 22px 40px; }
+  .tTop { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 0 16px; }
+  .tTop .tBrand { font-weight: 800; font-size: 18px; color: #17203b; }
+  .tTop .tBrand i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: #2563eb; margin-right: 8px; }
+  .tTop .spacer { flex: 1; }
+  .tBtn {
+    height: 34px; padding: 0 14px; border-radius: 10px; border: 1px solid #dbe3f1; background: #fff;
+    font-size: 13px; font-weight: 700; color: #334155; cursor: pointer; font-family: inherit;
+  }
+  .tBtn:hover { border-color: #93b4f5; color: #1d4ed8; }
+  .tBtn.primary { background: #2563eb; border-color: #2563eb; color: #fff; }
+  .tBtn.primary:hover { background: #1d4ed8; color: #fff; }
+  .tBtn.danger { color: #b42318; border-color: #f3c9c5; }
+  .tBtns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  @media (max-width: 900px) { .tBtns { grid-template-columns: repeat(2, 1fr); } }
+  .tCard { background: #fff; border: 1px solid #e7edf7; border-radius: 16px; padding: 16px 18px; box-shadow: 0 6px 18px rgba(23,32,59,.05); }
+  .tCard .k { font-size: 12px; color: #7b8aa6; }
+  .tCard .v { font-size: 26px; font-weight: 800; color: #17203b; margin-top: 4px; }
+  .tCard .v small { font-size: 13px; color: #94a3b8; font-weight: 600; }
+  .tSec { margin-top: 16px; }
+  .tSec h3 { font-size: 15px; margin: 0 0 10px; color: #17203b; }
+  .tOpen { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+  .tOpen label { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; color: #334155; background: #f4f7fd; border: 1px solid #e2e8f5; border-radius: 10px; padding: 8px 12px; cursor: pointer; }
+  .tTable { width: 100%; border-collapse: collapse; font-size: 13px; background: #fff; }
+  .tTable th, .tTable td { border-bottom: 1px solid #eef2f8; padding: 8px 10px; text-align: left; }
+  .tTable th { background: #f7f9fd; color: #56637a; font-weight: 700; position: sticky; top: 0; }
+  .tTable td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .tTable tr.done td { background: #f3fbf6; }
+  .tScroll { max-height: 52vh; overflow: auto; border: 1px solid #e7edf7; border-radius: 14px; }
+  .tEmpty { padding: 26px; text-align: center; color: #94a3b8; font-size: 13.5px; }
 </style>
 </head>
 <body>
+
+<!-- 角色入口：教师端 / 学生端 / 游客试玩（平台模式下的第一屏） -->
+<div id="entryView">
+  <div class="entryCard">
+    <div class="brand" style="font-size:13px;color:#2563eb;font-weight:800;letter-spacing:.06em">文华中学 · 信息科技</div>
+    <h1>数据解密闯关</h1>
+    <p class="sub">四关任务单：课前回顾 → 替换解密 → 换位解密 → 商用密码。<br>请按身份选择入口：教师看全班进度、开关关卡；学生答题计分。</p>
+    <div class="entryBtns">
+      <button class="entryBtn" id="entryTeacher">
+        <span class="ico">师</span>
+        <b>进入教师端</b>
+        <span id="entryTeacherDesc">看全班四关进度与得分、开放关卡、重置成绩</span>
+      </button>
+      <button class="entryBtn primary" id="entryStudent">
+        <span class="ico">生</span>
+        <b>进入学生端</b>
+        <span id="entryStudentDesc">用平台账号登录后答题，成绩计入本班排名</span>
+      </button>
+    </div>
+    <div class="entryNote" id="entryNote"></div>
+    <div class="entryGuest">只想先看看？<a href="?mode=sandbox" id="entryGuestLink">游客试玩（成绩不入库、不上榜）</a></div>
+  </div>
+</div>
+
+<!-- 教师端 -->
+<div id="teacherView">
+  <div class="tWrap">
+    <div class="tTop">
+      <div class="tBrand"><i></i>数据解密闯关 · 教师端</div>
+      <span id="tWho" style="font-size:12.5px;color:#7b8aa6"></span>
+      <div class="spacer"></div>
+      <button class="tBtn" id="tRefresh">刷新</button>
+      <button class="tBtn" id="tToStudent">切到学生端</button>
+      <button class="tBtn" id="tToPortal">返回门户</button>
+    </div>
+
+    <div class="tBtns">
+      <div class="tCard"><div class="k">已加入学生</div><div class="v" id="tJoined">0<small> 人</small></div></div>
+      <div class="tCard"><div class="k">四关全完成</div><div class="v" id="tFinished">0<small> 人</small></div></div>
+      <div class="tCard"><div class="k">平均总分</div><div class="v" id="tAvg">0<small> / 100</small></div></div>
+      <div class="tCard"><div class="k">关卡完成人数</div><div class="v" id="tLevels" style="font-size:15px;line-height:1.5">—</div></div>
+    </div>
+
+    <div class="tSec tCard">
+      <h3>关卡开放</h3>
+      <div class="tOpen" id="tOpenBox"></div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap">
+        <button class="tBtn primary" id="tOpenSave">保存开放设置</button>
+        <button class="tBtn" id="tOpenAll">四关全开</button>
+        <button class="tBtn" id="tOpenReset">只开第 1 关</button>
+      </div>
+    </div>
+
+    <div class="tSec">
+      <div style="display:flex;align-items:center;gap:10px;margin-bottom:8px">
+        <h3 style="margin:0">全班成绩</h3>
+        <span id="tScope" style="font-size:12.5px;color:#7b8aa6"></span>
+        <div style="flex:1"></div>
+        <button class="tBtn danger" id="tResetScores">重置本班成绩</button>
+        <button class="tBtn danger" id="tResetAll">重置成绩与进度</button>
+      </div>
+      <div class="tScroll">
+        <table class="tTable">
+          <thead>
+            <tr><th>班级</th><th>姓名</th><th>学号</th><th>第1关</th><th>第2关</th><th>第3关</th><th>第4关</th><th>总分</th><th>进度</th><th>最近在线</th></tr>
+          </thead>
+          <tbody id="tBody"><tr><td colspan="10" class="tEmpty">正在加载…</td></tr></tbody>
+        </table>
+      </div>
+      <p style="font-size:12px;color:#94a3b8;margin:8px 0 0">每 10 秒自动刷新。学生操作用平台账号登录，成绩同时计入门户总成绩表。</p>
+    </div>
+  </div>
+</div>
 
 <!-- 登录 -->
 <div id="loginView">
@@ -820,23 +961,230 @@
 
   // 每次打开都必须先登录（学号 + 真实姓名），避免同一台电脑串用别人的账号。
   // 用同一个学号 + 姓名登录，会自动接上之前的成绩与进度。
+  // 平台版的启动逻辑在文件末尾（bootPlatform），这里只处理独立版。
   if (window.__platformJoin) {
-    // 平台版：身份来自平台登录（游客则走沙盒），不再填姓名/学号/班级
     document.documentElement.classList.add('platform-mode');
+  } else {
+    try { localStorage.removeItem(LS_KEY); } catch (e) {}
+  }
+
+  /* ---------------- 角色入口与教师端 ---------------- */
+  var PLATFORM_USER = null;
+  var teacherTimer = null;
+
+  function showView(id) {
+    ['loginView', 'entryView', 'appView', 'teacherView'].forEach(function (k) {
+      var el = $(k);
+      if (el) el.style.display = (k === id ? (k === 'appView' ? 'flex' : 'block') : 'none');
+    });
+    if (id !== 'teacherView' && teacherTimer) { clearInterval(teacherTimer); teacherTimer = null; }
+  }
+
+  function fetchPlatformUser() {
+    return fetch('/api/auth/me', { credentials: 'include' })
+      .then(function (r) { return r.ok ? r.json() : null; })
+      .catch(function () { return null; });
+  }
+
+  function isTeacher(user) {
+    return !!user && (user.role === 'teacher' || user.role === 'admin');
+  }
+
+  function goLogin(next) {
+    location.href = '/login?next=' + encodeURIComponent(next);
+  }
+
+  function bootPlatform() {
+    var qs = new URLSearchParams(location.search);
+    var as = qs.get('as') || '';
+    var view = qs.get('view') || '';
+    var IS_SANDBOX = qs.get('mode') === 'sandbox';
+    fetchPlatformUser().then(function (user) {
+      PLATFORM_USER = user;
+
+      // 游客沙盒：无需登录，成绩不入库
+      if (IS_SANDBOX) {
+        if (view === 'teacher' || as === 'teacher') {
+          showEntry('教师端需要教师账号登录后才能查看。');
+          return;
+        }
+        joinStudent(null, true);
+        return;
+      }
+
+      if (view === 'teacher' || as === 'teacher') {
+        if (isTeacher(user)) { enterTeacher(); }
+        else { showEntry(user ? '当前账号是学生，教师端需要教师或管理员账号。' : '请先用教师账号登录，再进入教师端。'); }
+        return;
+      }
+
+      if (as === 'student') {
+        if (!user) { goLogin('/decryption/?as=student'); return; }
+        joinStudent(user, false);
+        return;
+      }
+
+      // 默认：先给角色入口，不再直接统一进入
+      showEntry('');
+    });
+  }
+
+  function showEntry(note) {
+    showView('entryView');
+    var btnT = $('entryTeacher');
+    var btnS = $('entryStudent');
+    var box = $('entryNote');
+
+    if (PLATFORM_USER) {
+      $('entryTeacherDesc').textContent = isTeacher(PLATFORM_USER)
+        ? '看全班四关进度与得分、开放关卡、重置成绩'
+        : '需要教师或管理员账号';
+      $('entryStudentDesc').textContent = PLATFORM_USER.display_name
+        ? '以 ' + PLATFORM_USER.display_name + ' 身份答题，成绩计入本班排名'
+        : '登录后答题，成绩计入本班排名';
+      $('entryGuestLink').parentNode.style.display = 'none';
+    } else {
+      $('entryTeacherDesc').textContent = '先用教师账号登录，再查看全班进度';
+      $('entryStudentDesc').textContent = '用平台账号登录后答题，成绩计入本班排名';
+      $('entryGuestLink').parentNode.style.display = '';
+    }
+
+    if (note) { box.textContent = note; box.style.display = 'block'; }
+    else { box.style.display = 'none'; }
+
+    btnT.onclick = function () {
+      if (isTeacher(PLATFORM_USER)) { location.href = '?as=teacher'; return; }
+      if (PLATFORM_USER) { box.textContent = '当前账号是学生，教师端需要教师或管理员账号。'; box.style.display = 'block'; return; }
+      goLogin('/decryption/?as=teacher');
+    };
+    btnS.onclick = function () {
+      if (PLATFORM_USER) { location.href = '?as=student'; return; }
+      goLogin('/decryption/?as=student');
+    };
+  }
+
+  function joinStudent(user, isGuest) {
     window.__platformJoin().then(function (d) {
       if (!d || !d.ok) {
-        document.documentElement.classList.remove('platform-mode');
-        $('loginErr').textContent = (d && d.error) || '进入任务单失败，请刷新重试';
+        showEntry((d && d.error) || '进入任务单失败，请刷新重试');
         return;
       }
       S.sid = d.sid;
       try { localStorage.setItem(LS_KEY, d.sid); } catch (e) {}
-      enterApp(d.me);
+      showView('appView');
+      enterApp(d.me, isGuest, user);
       refresh();
     });
-  } else {
-    try { localStorage.removeItem(LS_KEY); } catch (e) {}
   }
+
+  /* ---------------- 教师端 ---------------- */
+  function enterTeacher() {
+    showView('teacherView');
+    $('tWho').textContent = PLATFORM_USER
+      ? (PLATFORM_USER.display_name || PLATFORM_USER.username) + '（' + (PLATFORM_USER.role === 'admin' ? '管理员' : '教师') + '）'
+      : '';
+    // 整班清进度只有管理员能做，教师只给「重置本班成绩」
+    $('tResetAll').style.display = (PLATFORM_USER && PLATFORM_USER.role === 'admin') ? '' : 'none';
+    loadTeacher();
+    if (teacherTimer) clearInterval(teacherTimer);
+    teacherTimer = setInterval(loadTeacher, 10000);
+  }
+
+  function loadTeacher() {
+    return api('/api/decryption/admin/overview').then(function (d) {
+      if (!d || !d.ok) {
+        $('tBody').innerHTML = '<tr><td colspan="10" class="tEmpty">' +
+          (d && (d.detail || d.error) ? esc(d.detail || d.error) : '没有权限或加载失败') + '</td></tr>';
+        return;
+      }
+      var st = d.stats || {};
+      $('tJoined').innerHTML = (st.joined || 0) + '<small> 人</small>';
+      $('tFinished').innerHTML = (st.finished || 0) + '<small> 人</small>';
+      $('tAvg').innerHTML = fmt(st.average) + '<small> / 100</small>';
+      var ld = st.levelDone || {};
+      $('tLevels').textContent = '1关 ' + (ld['1'] || 0) + ' · 2关 ' + (ld['2'] || 0) +
+        ' · 3关 ' + (ld['3'] || 0) + ' · 4关 ' + (ld['4'] || 0);
+      $('tScope').textContent = (d.students && d.students.length && d.students[0].classLabel)
+        ? '（' + d.students[0].classLabel + '）' : '';
+      // 关卡开放
+      var opened = d.open || {};
+      var box = '';
+      for (var i = 1; i <= 4; i++) {
+        box += '<label><input type="checkbox" data-lv="' + i + '"' + (opened[String(i)] ? ' checked' : '') + '> 第 ' + i + ' 关</label>';
+      }
+      $('tOpenBox').innerHTML = box;
+
+      var rows = d.students || [];
+      if (!rows.length) {
+        $('tBody').innerHTML = '<tr><td colspan="10" class="tEmpty">本班还没有学生数据</td></tr>';
+        return;
+      }
+      var html = '';
+      rows.forEach(function (r) {
+        var done = r.progressText === '四关完成';
+        var last = r.lastSeen ? new Date(r.lastSeen).toLocaleString('zh-CN', { hour12: false }) : '—';
+        html += '<tr class="' + (done ? 'done' : '') + '">' +
+          '<td>' + esc(r.className || '—') + '</td>' +
+          '<td>' + esc(r.name) + '</td>' +
+          '<td>' + esc(r.seat || '—') + '</td>' +
+          '<td class="num">' + fmt(r.l1) + '</td>' +
+          '<td class="num">' + fmt(r.l2) + '</td>' +
+          '<td class="num">' + fmt(r.l3) + '</td>' +
+          '<td class="num">' + fmt(r.l4) + '</td>' +
+          '<td class="num"><b>' + fmt(r.total) + '</b></td>' +
+          '<td>' + esc(r.progressText) + '</td>' +
+          '<td>' + esc(last) + '</td>' +
+          '</tr>';
+      });
+      $('tBody').innerHTML = html;
+    }).catch(function () {
+      $('tBody').innerHTML = '<tr><td colspan="10" class="tEmpty">网络异常，稍后自动重试</td></tr>';
+    });
+  }
+
+  function saveOpen(levels) {
+    return api('/api/decryption/admin/open', {
+      method: 'POST',
+      body: JSON.stringify({ levels: levels })
+    }).then(function (d) {
+      if (d && d.ok) { toast('已更新关卡开放设置'); loadTeacher(); }
+      else { toast((d && (d.detail || d.error)) || '保存失败'); }
+    }).catch(function () { toast('保存失败，请检查网络'); });
+  }
+
+  function bindTeacher() {
+    $('tRefresh').addEventListener('click', loadTeacher);
+    $('tToStudent').addEventListener('click', function () { location.href = '?as=student'; });
+    $('tToPortal').addEventListener('click', function () { location.href = '/dashboard'; });
+    $('tOpenSave').addEventListener('click', function () {
+      var levels = [];
+      var boxes = $('tOpenBox').querySelectorAll('input[data-lv]');
+      for (var i = 0; i < boxes.length; i++) if (boxes[i].checked) levels.push(Number(boxes[i].dataset.lv));
+      if (!levels.length) { toast('至少要开放第 1 关'); return; }
+      saveOpen(levels);
+    });
+    $('tOpenAll').addEventListener('click', function () { saveOpen([1, 2, 3, 4]); });
+    $('tOpenReset').addEventListener('click', function () { saveOpen([1]); });
+    $('tResetScores').addEventListener('click', function () {
+      if (!confirm('确定重置本班四关成绩？学生进度记录保留。')) return;
+      api('/api/decryption/admin/reset?scope=scores', { method: 'POST' }).then(function (d) {
+        toast(d && d.ok ? '已重置本班成绩' : ((d && (d.detail || d.error)) || '重置失败'));
+        loadTeacher();
+      });
+    });
+    $('tResetAll').addEventListener('click', function () {
+      if (!confirm('确定重置本班成绩与进度？学生需要重新开始。')) return;
+      api('/api/decryption/admin/reset?scope=all', { method: 'POST' }).then(function (d) {
+        toast(d && d.ok ? '已重置成绩与进度' : ((d && (d.detail || d.error)) || '重置失败'));
+        loadTeacher();
+      });
+    });
+  }
+
+  bindTeacher();
+
+  // 平台版启动（放在所有函数与变量定义之后，避免 var 提升取到 undefined）
+  if (window.__platformJoin) bootPlatform();
 })();
 </script>
 </body>

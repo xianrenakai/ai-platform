@@ -181,6 +181,62 @@ def matrix(
     return data
 
 
+@router.get("/module/{module_key}")
+def module_detail(
+    module_key: str,
+    className: Optional[str] = Query(None),
+    db: Session = Depends(get_db),
+    current_user: Optional[User] = Depends(get_optional_user),
+):
+    """单个模块的教师视图数据：本班学生在本科目下的各活动得分。
+
+    识别／合成／CNN 三个模块的教师端都读这一个接口，口径与总成绩表一致。
+    """
+    teacher = _require_teacher(current_user)
+    subject = SUBJECT_MAP.get(module_key)
+    if subject is None:
+        raise HTTPException(status_code=404, detail="没有这个模块")
+    scope = className if teacher.role == "admin" else (teacher.class_name or None)
+    data = build_matrix(db, scope)
+
+    students = []
+    for row in data["students"]:
+        cell = row["subjects"][subject["key"]]
+        students.append(
+            {
+                "user_id": row["user_id"],
+                "name": row["name"],
+                "username": row["username"],
+                "className": row["className"],
+                "score": cell["score"],
+                "full": cell["full"],
+                "pct": cell["pct"],
+                "activities": cell["activities"],
+                "touched": cell["score"] > 0,
+            }
+        )
+
+    classes = [
+        row[0]
+        for row in db.query(User.class_name)
+        .filter(User.role == "student", User.class_name.isnot(None))
+        .distinct()
+        .all()
+    ]
+    active = [s for s in students if s["touched"]]
+    return {
+        "subject": subject,
+        "students": students,
+        "classes": sorted({c for c in classes if c}),
+        "scope": scope or "",
+        "stats": {
+            "students": len(students),
+            "active": len(active),
+            "average": round(sum(s["score"] for s in active) / len(active), 1) if active else 0,
+        },
+    }
+
+
 @router.get("/export.xlsx")
 def export_xlsx(
     className: Optional[str] = Query(None),
